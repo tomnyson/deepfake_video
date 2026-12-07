@@ -9,10 +9,10 @@ import cv2
 import numpy
 
 from engine.giao_thuc import KHONG_THAY_MAT_NGUON, LoiEngine, NHIEU_MAT_NGUON, VIDEO_KHONG_DOC_DUOC
-from engine.gom_nguoi import MatPhatHien, chon_canh_mau, chon_dai_dien, chon_exemplars, gom_nhom
+from engine.gom_nguoi import MatPhatHien, chon_canh_mau, chon_dai_dien, chon_exemplars, goi_y_gop, gom_nhom
 from engine.tien_ich import doc_anh, ghi_anh, lay_fps, ma_video
 
-PHIEN_BAN = 1
+PHIEN_BAN = 2  # 2: them goi_y_gop
 TEN_FILE = 'quet.json'
 TOI_DA_GOM = 6000  # qua so nay thi gom tren mau con roi gan phan con lai
 CANH_ANH = 256
@@ -148,11 +148,12 @@ def quet_video(video: str, thu_muc: str, buoc: int = 5, nguong: float = 0.38, to
 	E = numpy.array([ m.embedding for m in mat ], dtype = numpy.float64) if mat else numpy.zeros((0, 512))
 	nhom = _gom(E, nguong) if len(mat) else []
 
-	nguoi, it, can_cat = [], [], {}
+	nguoi, it, can_cat, nhom_nguoi = [], [], {}, []
 	for ds in nhom:
 		if len(ds) < toi_thieu:
 			it.extend(ds)
 			continue
+		nhom_nguoi.append(ds)
 		nguoi.append(_mo_ta_nguoi('n%d' % (len(nguoi) + 1), [ mat[i] for i in ds ], E[ds], can_cat))
 	ex_it = E[it][chon_exemplars(E[it], bat_dau = 0)].round(6).tolist() if it else []
 	_ghi_anh_mat(video, can_cat, thu_muc)
@@ -163,6 +164,8 @@ def quet_video(video: str, thu_muc: str, buoc: int = 5, nguong: float = 0.38, to
 		'buoc': buoc, 'nguong': nguong, 'toi_thieu': toi_thieu,
 		'nguoi': nguoi,
 		'nguoi_it': { 'so_lan': len(it), 'exemplars': ex_it },
+		'goi_y_gop': [ { 'a': nguoi[i]['id'], 'b': nguoi[j]['id'], 'khoang_cach': round(kc, 3) }
+			for i, j, kc in goi_y_gop(E, nhom_nguoi, [ m.khung for m in mat ]) ],
 	}
 	tam = file_quet + '.dang_ghi'
 	with open(tam, 'w', encoding = 'utf-8') as f:

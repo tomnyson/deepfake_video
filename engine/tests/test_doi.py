@@ -104,6 +104,8 @@ def test_doi_thu_tu_luot_va_lam_net(job, monkeypatch):
 	assert gia_tri(ff.lan[0]['lenh'], '--reference-face-distance') == '0.45'
 	assert gia_tri(ff.lan[1]['lenh'], '--reference-face-distance') == '0.4'
 	assert gia_tri(ff.lan[0]['lenh'], '--face-tracker-score') == '0.3'
+	# cua so theo doi +-5 khung: noi duoc doan mat detector bo sot toi ~9 khung (bo chop)
+	assert gia_tri(ff.lan[0]['lenh'], '--target-frame-amount') == '5'
 	assert gia_tri(ff.lan[0]['lenh'], '--reference-frame-number') == '10'
 	assert set(ff.lan[0]['luot']['nhom']) == { 'n1', 'n2', 'n4', '_it' }
 	assert { 'buoc': 'doi', 'luot': 1, 'so_luot': 2, 'nguoi': 'n1', 'xong': 46, 'tong': 92 } in su_kien

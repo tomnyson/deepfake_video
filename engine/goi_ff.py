@@ -10,6 +10,7 @@ from engine.tien_ich import THU_MUC_FF, THU_MUC_TOOL, lam_tron_buoc
 
 FF_CHAY = os.path.join(THU_MUC_TOOL, 'engine', 'ff_chay.py')
 _TACH_DONG = re.compile(r'[\r\n]')
+KHUNG_THEO_DOI = 5
 
 _MA_LAM_NONG = '''import glob, os, sys
 from onnxruntime import InferenceSession
@@ -70,6 +71,8 @@ def tao_lenh(nguon: str, dich: str, dau_ra: str, khung_tham_chieu: int, vi_tri: 
 		'--face-mask-types', 'box', 'occlusion',
 		# lap khung bi mat phat hien mat (noi suy vi tri tu khung truoc/sau) -> bot chop
 		'--face-tracker-score', str(lam_tron_buoc(tuy_chon.get('theo_doi', 0.3), 0, 0.5)),
+		# FaceFusion chi noi suy trong cua so +-N khung (mac dinh 2): +-5 noi duoc khoang trong dai hon
+		'--target-frame-amount', str(KHUNG_THEO_DOI),
 		'--output-video-quality', str(int(tuy_chon.get('chat_luong', 90))),
 		'--output-video-preset', 'medium',
 		'--execution-thread-count', str(int(tuy_chon.get('so_luong', 4))),

@@ -64,6 +64,7 @@ def test_quet_gom_va_nhom_it(video_gia, tmp_path):
 		assert all(os.path.isfile(tmp_path / c['anh']) for c in nguoi['canh_mau'])
 		assert set(nguoi['tham_chieu']) == { 'khung', 'vi_tri' }
 	assert kq['video']['fps'] == pytest.approx(30.0) and kq['video']['tong_khung'] == 60
+	assert kq['phien_ban'] == 2 and kq['goi_y_gop'] == []  # A, B luon cung khung -> khong goi y
 	assert json.loads((tmp_path / 'quet.json').read_text(encoding = 'utf-8')) == kq
 
 

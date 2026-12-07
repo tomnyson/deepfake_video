@@ -1,7 +1,8 @@
 import numpy
+import pytest
 
 from engine.gom_nguoi import MatPhatHien, chon_canh_mau, chon_dai_dien, chon_exemplars, gom_nhom
-from engine.tests.du_lieu_gia import khoang_cach, tam_ngau_nhien, tao_nhom
+from engine.tests.du_lieu_gia import khoang_cach, tam_ngau_nhien, tao_nhom, vector_cach
 
 
 def ba_nguoi(rng, so_moi_nguoi = 40):
@@ -75,3 +76,27 @@ def test_canh_mau_rai_deu():
 	assert len(chon) == 6 and khung == sorted(khung)
 	assert khung[0] < 100 and khung[-1] > 900
 	assert len(chon_canh_mau([ 5, 9 ])) == 2
+
+
+def test_goi_y_gop_cung_nguoi_khac_goc_mat():
+	"""Cung 1 nguoi bi tach theo goc mat: gan nhau va khong bao gio cung khung -> goi y gop."""
+	from engine.gom_nguoi import goi_y_gop
+	rng = numpy.random.default_rng(11)
+	a, xa = tam_ngau_nhien(2, rng)
+	E = numpy.vstack([
+		tao_nhom(a, 5, 0.01, rng),                          # 0: chinh dien
+		tao_nhom(vector_cach(a, 0.3, rng), 5, 0.01, rng),   # 1: nghieng, khong chung khung voi 0
+		tao_nhom(vector_cach(a, 0.3, rng), 5, 0.01, rng),   # 2: gan 0 nhung chung khung voi 0 va 1
+		tao_nhom(xa, 5, 0.01, rng),                         # 3: nguoi khac
+	])
+	nhom = [ list(range(i * 5, i * 5 + 5)) for i in range(4) ]
+	khung = [ 0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 4, 10, 21, 22, 23, 30, 31, 32, 33, 34 ]
+	goi_y = goi_y_gop(E, nhom, khung, can = 0.41)
+	assert [ (a, b) for a, b, _ in goi_y ] == [ (0, 1) ]
+	assert goi_y[0][2] == pytest.approx(0.3, abs = 0.03)
+
+
+def test_goi_y_gop_it_nhom():
+	from engine.gom_nguoi import goi_y_gop
+	assert goi_y_gop(numpy.zeros((0, 512)), [], []) == []
+	assert goi_y_gop(numpy.eye(512)[:3], [ [ 0, 1, 2 ] ], [ 0, 1, 2 ]) == []

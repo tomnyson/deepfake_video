@@ -2,6 +2,7 @@
 
 import json
 import sys
+from typing import Optional, TextIO
 
 THAM_SO_SAI = 'THAM_SO_SAI'
 VIDEO_KHONG_DOC_DUOC = 'VIDEO_KHONG_DOC_DUOC'
@@ -22,6 +23,16 @@ class LoiEngine(Exception):
 		self.thong_bao = thong_bao
 
 
+_dau_ra: Optional[TextIO] = None
+
+
+def dat_dau_ra(dau_ra: Optional[TextIO]) -> None:
+	"""CLI dat luong rieng cho JSON (stdout that), de moi thu khac in ra stdout bi chuyen sang stderr."""
+	global _dau_ra
+	_dau_ra = dau_ra
+
+
 def phat(loai: str, **du_lieu) -> None:
-	sys.stdout.write(json.dumps({ 'loai': loai, **du_lieu }, ensure_ascii = False) + '\n')
-	sys.stdout.flush()
+	ra = _dau_ra or sys.stdout
+	ra.write(json.dumps({ 'loai': loai, **du_lieu }, ensure_ascii = False) + '\n')
+	ra.flush()
