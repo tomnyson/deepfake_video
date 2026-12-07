@@ -1,0 +1,16 @@
+{
+  "video": "1_ok.mp4",
+  "dau_ra": "ket_qua.mp4",
+
+  "lam_net_mat": true,
+  "do_giong": 0.4,
+  "chat_luong": 90,
+  "so_luong": 4,
+  "gpu": "",
+
+  "nhan_vat": [
+    { "ten": "Ba", "anh_mat": "mat/ba.png", "giay": 137, "vi_tri": 1 },
+    { "ten": "Me", "anh_mat": "mat/me.png", "giay": 1.0, "vi_tri": 0 },
+    { "ten": "Be", "anh_mat": "mat/con.png", "giay": 137, "vi_tri": 0 }
+  ]
+}

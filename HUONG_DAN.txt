@@ -1,0 +1,71 @@
+TOOL DOI MAT NHIEU NHAN VAT (dung FaceFusion 3.9.2)
+====================================================
+
+I. CAN CO TRUOC
+  - Windows 10/11 (hoac macOS / Linux)
+  - Python 3.12  : https://www.python.org/downloads/  (tich "Add python.exe to PATH")
+  - Git          : https://git-scm.com/download/win
+  - ffmpeg       : mo PowerShell, chay  winget install Gyan.FFmpeg
+  - Nen co card do hoa. Chay bang CPU rat cham (khoang 1 phut cho moi giay video).
+  - Card NVIDIA: muon nhanh nhat thi cai them CUDA 12 + cuDNN 9.
+    Khong muon cai CUDA thi chon DirectML luc cai dat.
+
+II. CAI DAT (lam 1 lan)
+  1. Giai nen thu muc nay ra, vi du D:\doimat
+  2. Bam dup cai_dat.bat, chon loai card do hoa.
+     (Mac/Linux: mo Terminal, chay  bash cai_dat.sh)
+
+III. CHUAN BI
+  1. Chep video vao thu muc nay (vi du 1_ok.mp4).
+  2. Tao thu muc "mat", bo vao 3 anh khuon mat thay vao:
+       mat\ba.jpg   mat\me.jpg   mat\be.jpg
+     Anh tot: chinh dien, ro net, du sang, khong deo kinh ram/khau trang,
+     1 nguoi/anh. Nen dung anh cung do tuoi va goc mat gan giong nhan vat.
+
+IV. CHON KHUON MAT MAU CHO TUNG NHAN VAT
+  Tool can biet "nhan vat nay xuat hien o giay may, la mat thu may tu trai sang".
+  1. Bam dup chay_xem.bat, nhap ten video va 1 giay co nhan vat do.
+  2. Mo anh khung_XX.jpg vua tao: moi mat co khung vang va so "vi_tri".
+  3. Sua cau_hinh.json: dien "giay" va "vi_tri" cho tung nhan vat.
+
+  File cau_hinh.json mau da duoc kiem tra san voi video 1_ok.mp4:
+     Ba : giay 137, vi_tri 1      (canh an com, ba ben phai)
+     Me : giay 1.0, vi_tri 0      (canh dau phim)
+     Be : giay 137, vi_tri 0      (canh an com, be ben trai)
+
+V. CHAY
+  1. Bam dup chay_doi_mat.bat, chon 1 (chay thu 10 giay, vd tu giay 130)
+     -> mo file ket_qua_thu_130s.mp4 xem co dung khong.
+  2. On roi thi chon 2 de chay ca video -> ket_qua.mp4
+
+  Lenh tuong duong (go tay):
+     venv\Scripts\activate
+     python doi_mat.py xem --video 1_ok.mp4 --giay 137
+     python doi_mat.py doi --cau-hinh cau_hinh.json --thu 10 --tu 130
+     python doi_mat.py doi --cau-hinh cau_hinh.json
+
+VI. CAC TUY CHON TRONG cau_hinh.json
+  lam_net_mat : true/false - lam net mat sau khi doi (GFPGAN), dep hon nhung cham hon
+  do_giong    : 0.2 - 0.5, buoc 0.05 (nen dung 0.4)
+                Moi khuon mat chi duoc doi cho nhan vat GIONG NHAT, nen tang
+                do_giong khong lam doi nham giua cac nhan vat trong cau_hinh.
+                  * Mat bi chop / luc doi luc khong, co canh khong doi -> tang len 0.45
+                  * Nguoi la (khong co trong cau_hinh) bi doi nham    -> giam xuong 0.35
+                Co the dat rieng cho tung nhan vat: { ..., "do_giong": 0.45 }
+  theo_doi    : (tuy chon) 0 - 0.5, mac dinh 0.3. Lap cac khung bi mat phat hien
+                mat de mat khong chop. Dat 0 de tat.
+  chat_luong  : 0-100, chat luong video xuat ra (mac dinh 90)
+  so_luong    : so luong xu ly song song. GPU 8GB: 4-8. Chay CPU / may it RAM: 1-2
+  gpu         : de trong = tu chon tot nhat. Hoac "cuda", "directml", "coreml", "cpu"
+  model       : (tuy chon) mac dinh "hyperswap_1a_256"; co the thu "inswapper_128"
+
+VII. LOI THUONG GAP
+  - "no source face detected": anh mat nguon khong nhan duoc -> doi anh ro hon.
+  - Chay xong ma nhan vat khong doi mat: sai giay/vi_tri, hoac tang do_giong.
+  - Bi tat giua chung / het RAM: giam so_luong xuong 1-2.
+  - Lan chay dau lau: FaceFusion dang tai model (vai tram MB), chi 1 lan.
+
+VIII. LUU Y
+  Chi dung khuon mat cua ban than hoac nguoi da dong y. Khong dung de gia mao,
+  lua dao, boi nho hay tao noi dung khieu dam. Video goc co ban quyen cua nha
+  san xuat; dang lai co the bi danh ban quyen du da doi mat.
