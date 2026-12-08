@@ -6,9 +6,10 @@ import subprocess
 import sys
 from typing import Callable, List, Mapping
 
+from engine import huy
 from engine.tien_ich import THU_MUC_FF, THU_MUC_TOOL, lam_tron_buoc
 
-FF_CHAY = os.path.join(THU_MUC_TOOL, 'engine', 'ff_chay.py')
+FF_CHAY = os.environ.get('DOIMAT_FF_CHAY') or os.path.join(THU_MUC_TOOL, 'engine', 'ff_chay.py')
 _TACH_DONG = re.compile(r'[\r\n]')
 KHUNG_THEO_DOI = 5
 
@@ -31,6 +32,7 @@ def _chay_lenh(lenh: List[str], cwd: str, env: Mapping[str, str], file_log: str,
 		log.write('\n$ ' + ' '.join(lenh) + '\n')
 		log.flush()
 		tien_trinh = subprocess.Popen(lenh, cwd = cwd, env = dict(env), stdout = subprocess.PIPE, stderr = subprocess.STDOUT)
+		bo_dang_ky = huy.dang_ky(tien_trinh.kill)
 		try:
 			con_lai = ''
 			for khoi in iter(lambda: tien_trinh.stdout.read1(4096), b''):
@@ -41,8 +43,9 @@ def _chay_lenh(lenh: List[str], cwd: str, env: Mapping[str, str], file_log: str,
 					khi_co_dong(dong)
 			if con_lai:
 				khi_co_dong(con_lai)
-			return tien_trinh.wait()
+			return tien_trinh.wait()  # bi huy: KeyboardInterrupt tu huy.yeu_cau_huy toi ngay khi pipe dong
 		finally:
+			bo_dang_ky()
 			# loi / bi huy giua chung -> khong de FaceFusion chay mo coi tren thu muc tam sap bi xoa
 			if tien_trinh.poll() is None:
 				tien_trinh.kill()

@@ -12,6 +12,7 @@ CHUA_CAI_DAT = 'CHUA_CAI_DAT'
 THIEU_FFMPEG = 'THIEU_FFMPEG'
 FACEFUSION_LOI = 'FACEFUSION_LOI'
 KHONG_GHI_DUOC_KET_QUA = 'KHONG_GHI_DUOC_KET_QUA'  # doi ten file cuoi loi; ket qua giu o .dang_ghi.mp4
+DA_HUY = 'DA_HUY'  # nguoi dung bam Huy (stdin)
 LOI_KHONG_RO = 'LOI_KHONG_RO'
 
 

@@ -14,8 +14,8 @@ import sys
 import tempfile
 import traceback
 
-from engine import giao_thuc
-from engine.giao_thuc import LOI_KHONG_RO, LoiEngine, THAM_SO_SAI, phat
+from engine import giao_thuc, huy
+from engine.giao_thuc import DA_HUY, LOI_KHONG_RO, LoiEngine, THAM_SO_SAI, phat
 
 def _tach_stdout_cho_json() -> None:
 	fd_json = os.dup(1)
@@ -103,9 +103,12 @@ def main(argv = None) -> int:
 	p.add_argument('lenh')
 	p.add_argument('--tham-so', default = '')
 	p.add_argument('--log', default = os.path.join(tempfile.gettempdir(), 'doimat.log'))
+	p.add_argument('--huy-qua-stdin', action = 'store_true')
 	ts, _ = p.parse_known_args(argv)
 	phat('bat_dau', lenh = ts.lenh)
 	try:
+		if ts.huy_qua_stdin:
+			huy.theo_doi(sys.stdin)
 		if ts.lenh not in LENH:
 			raise LoiEngine(THAM_SO_SAI, 'Lenh khong hop le: %s (co: %s)' % (ts.lenh, ', '.join(LENH)))
 		kq = LENH[ts.lenh](_doc_tham_so(ts.tham_so), os.path.abspath(ts.log))
@@ -115,6 +118,9 @@ def main(argv = None) -> int:
 		phat('loi', ma = loi.ma, thong_bao = loi.thong_bao)
 		return 1
 	except (SystemExit, KeyboardInterrupt) as loi:  # bi huy, hoac argparse cua FaceFusion thoat
+		if huy.da_huy.is_set():
+			phat('loi', ma = DA_HUY, thong_bao = 'Da huy')
+			return 1
 		phat('loi', ma = LOI_KHONG_RO, thong_bao = 'Engine dung giua chung (%s: %s)' % (type(loi).__name__, loi))
 		return 1
 	except Exception as loi:  # loi khong luong truoc: chi tiet vao log, app nhan ma chung
