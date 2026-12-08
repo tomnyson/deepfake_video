@@ -48,3 +48,18 @@ def test_ma_video_on_dinh(tmp_path):
 	assert ma == ma_video(str(video)) and len(ma) == 16
 	video.write_bytes(b'b' * 1000)
 	assert ma_video(str(video)) != ma
+
+
+def test_ffprobe_ffmpeg_khong_ke_thua_stdin(monkeypatch):
+	"""Moi subprocess.run cua engine phai co stdin=DEVNULL (stdin la kenh Huy)."""
+	import subprocess
+	from engine import doan_thu, tien_ich
+	goi = []
+
+	class KetQua:
+		returncode, stdout, stderr = 0, '30/1\n', ''
+
+	monkeypatch.setattr(subprocess, 'run', lambda *a, **k: goi.append(k) or KetQua())
+	tien_ich.lay_fps('/khong/quan/trong.mp4')
+	doan_thu._ffmpeg([ "-i", "x" ])
+	assert goi and all(k.get('stdin') is subprocess.DEVNULL for k in goi)

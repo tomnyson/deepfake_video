@@ -32,7 +32,7 @@ def ghi_anh(duong_dan: str, anh: numpy.ndarray) -> None:
 
 def lay_fps(video: str) -> float:
 	kq = subprocess.run([ 'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate',
-		'-of', 'default=nw=1:nk=1', video ], capture_output = True, text = True)
+		'-of', 'default=nw=1:nk=1', video ], capture_output = True, text = True, stdin = subprocess.DEVNULL)
 	tu, _, mau = kq.stdout.strip().partition('/')
 	try:
 		fps = float(tu) / float(mau or 1)

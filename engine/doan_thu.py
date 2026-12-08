@@ -11,7 +11,7 @@ from engine.tien_ich import ghi_anh
 
 
 def _ffmpeg(tham_so: List[str]) -> None:
-	kq = subprocess.run([ 'ffmpeg', '-v', 'error', '-y', *tham_so ], capture_output = True, text = True)
+	kq = subprocess.run([ 'ffmpeg', '-v', 'error', '-y', *tham_so ], capture_output = True, text = True, stdin = subprocess.DEVNULL)
 	if kq.returncode != 0:
 		raise LoiEngine(VIDEO_KHONG_DOC_DUOC, 'ffmpeg loi: ' + kq.stderr.strip()[-300:])
 

@@ -6,8 +6,12 @@ giet tien trinh con da dang ky (FaceFusion) roi ngat luong chinh -> finally don 
 """
 
 import _thread
+import os
+import signal
+import subprocess
+import sys
 import threading
-from typing import Callable, List, TextIO
+from typing import Callable, Dict, List, TextIO
 
 da_huy = threading.Event()
 _khoa = threading.Lock()
@@ -54,3 +58,36 @@ def theo_doi(luong: TextIO) -> threading.Thread:
 	t = threading.Thread(target = chay, name = 'theo_doi_huy', daemon = True)
 	t.start()
 	return t
+
+
+def _cac_con_chau(pid: int) -> List[int]:
+	"""POSIX: moi tien trinh con chau cua pid (lay truoc khi giet, vi con mo coi se doi cha)."""
+	try:
+		ra = subprocess.run([ 'ps', '-A', '-o', 'pid=', '-o', 'ppid=' ], capture_output = True, text = True,
+			stdin = subprocess.DEVNULL, timeout = 5).stdout
+	except (OSError, subprocess.SubprocessError):
+		return []
+	con: Dict[int, List[int]] = {}
+	for dong in ra.splitlines():
+		phan = dong.split()
+		if len(phan) == 2 and phan[0].isdigit() and phan[1].isdigit():
+			con.setdefault(int(phan[1]), []).append(int(phan[0]))
+	ket, cho = [], [ pid ]
+	while cho:
+		for c in con.get(cho.pop(), []):
+			ket.append(c)
+			cho.append(c)
+	return ket
+
+
+def giet_cay(pid: int) -> None:
+	"""Giet tien trinh va moi con chau (FaceFusion chay ffmpeg lam con: chi kill FaceFusion thi ffmpeg van ghi khung)."""
+	if sys.platform == 'win32':
+		subprocess.run([ 'taskkill', '/T', '/F', '/PID', str(pid) ], stdin = subprocess.DEVNULL, capture_output = True,
+			creationflags = getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+		return
+	for p in [ pid, *_cac_con_chau(pid) ]:
+		try:
+			os.kill(p, signal.SIGKILL)
+		except OSError:
+			pass

@@ -31,8 +31,10 @@ def _chay_lenh(lenh: List[str], cwd: str, env: Mapping[str, str], file_log: str,
 	with open(file_log, 'a', encoding = 'utf-8', errors = 'replace') as log:
 		log.write('\n$ ' + ' '.join(lenh) + '\n')
 		log.flush()
-		tien_trinh = subprocess.Popen(lenh, cwd = cwd, env = dict(env), stdout = subprocess.PIPE, stderr = subprocess.STDOUT)
-		bo_dang_ky = huy.dang_ky(tien_trinh.kill)
+		# stdin cua engine la kenh Huy: con khong duoc ke thua (Windows co the treo, ffmpeg doc byte cua no)
+		tien_trinh = subprocess.Popen(lenh, cwd = cwd, env = dict(env), stdin = subprocess.DEVNULL, stdout = subprocess.PIPE,
+			stderr = subprocess.STDOUT)
+		bo_dang_ky = huy.dang_ky(lambda: huy.giet_cay(tien_trinh.pid))
 		try:
 			con_lai = ''
 			for khoi in iter(lambda: tien_trinh.stdout.read1(4096), b''):
@@ -48,7 +50,7 @@ def _chay_lenh(lenh: List[str], cwd: str, env: Mapping[str, str], file_log: str,
 			bo_dang_ky()
 			# loi / bi huy giua chung -> khong de FaceFusion chay mo coi tren thu muc tam sap bi xoa
 			if tien_trinh.poll() is None:
-				tien_trinh.kill()
+				huy.giet_cay(tien_trinh.pid)
 				tien_trinh.wait()
 
 
