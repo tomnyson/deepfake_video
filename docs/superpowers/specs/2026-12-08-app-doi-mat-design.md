@@ -61,7 +61,7 @@ Người dùng chọn **B**.
 │   ↕ IPC                               │ spawn  │   quet, kiem_anh, doi)              │
 │ Main process ── quản lý tiến trình ───┼──────▶ │ engine/quet.py  (quét + gom người)  │
 │   - đọc JSON-lines từ stdout          │ ◀───── │ engine/doi.py   (pipeline đổi mặt,  │
-│   - hủy = kill cây tiến trình         │ stdout │   từ doi_mat.py)                    │
+│   - hủy = ghi "huy" vào stdin       │ stdout │   từ doi_mat.py)                    │
 │   - cài đặt lần đầu                   │        │ engine/ff_chay.py (FaceFusion +     │
 └───────────────────────────────────────┘        │   luật người giống nhất)            │
                                                  └─────────────────────────────────────┘
@@ -72,7 +72,11 @@ Người dùng chọn **B**.
 - `{"loai":"ket_qua","du_lieu":{...}}`
 - `{"loai":"loi","ma":"KHONG_THAY_MAT_NGUON","thong_bao":"..."}`
 
-Log chi tiết (kể cả output của FaceFusion) ghi vào file log, không lẫn vào stdout JSON. Hủy: main process kill cả cây tiến trình (FaceFusion chạy subprocess con).
+Log chi tiết (kể cả output của FaceFusion) ghi vào file log, không lẫn vào stdout JSON.
+
+*(Quyết định của Claude, kế hoạch 2)* **Hủy qua stdin, dùng chung mọi OS:** app chạy engine với `--huy-qua-stdin` và ghi `huy` vào stdin. Engine giết FaceFusion con, dọn thư mục tạm, phát `loi DA_HUY`. Stdin đóng (app chết) cũng là hủy, nên không bao giờ có FaceFusion chạy mồ côi. Quá 15 giây mà engine chưa thoát thì app giết cả cây tiến trình (POSIX: nhóm tiến trình; Windows: `taskkill /T /F`). Lý do: Node không gửi được CTRL_BREAK, và `kill('SIGTERM')` trên Windows là giết cứng (không chạy `finally`).
+
+*(Quyết định của Claude, kế hoạch 2)* **Mọi lệnh engine chạy nối tiếp** qua một hàng đợi trong main process: CoreML hỏng khi hai tiến trình cùng biên dịch một model.
 
 **Dữ liệu:** mọi thứ nằm trong thư mục dữ liệu của app (`app.getPath('userData')`): `runtime/` (Python, venv, facefusion, ffmpeg), `du_an/<mã video>/` (kết quả quét, ảnh đại diện, file tạm), `logs/`. Video gốc **không** bị chép hay sửa.
 
@@ -111,7 +115,7 @@ Log chi tiết (kể cả output của FaceFusion) ghi vào file log, không l�
 - *(Quyết định của Claude)* Luật này **thay hẳn** `find_match_faces` của FaceFusion, không lọc sau nó như `ff_chay.py` hiện tại. Lọc sau thì mặt nghiêng, vốn đã bị loại bởi so sánh với 1 mặt mẫu, sẽ không bao giờ tới được bước so exemplars, và mặt lại chớp. Tham số `--reference-frame-number/--reference-face-position` vẫn truyền (FaceFusion cần một mặt tham chiếu hợp lệ mới gọi tới bước khớp), nhưng không còn quyết định ai được đổi. Mẹo chạy thử (ghép khung mẫu vào đầu clip) giữ lại chỉ để có khung tham chiếu đó.
 - Exemplars lấy từ video gốc (không phải video trung gian sau các lượt trước), giống bản CLI.
 - Bộ theo dõi mặt: `--face-tracker-score 0.3` + `--target-frame-amount 5` (cửa sổ ±5 khung; mặc định ±2 không nối được khi detector bỏ sót 5 khung liền → chớp). `get_one_face` của FaceFusion được bọc để khung tham chiếu không có mặt cũng không làm lượt bỏ qua luật.
-- Khung PNG tạm của FaceFusion đặt trong thư mục tạm của job (`--temp-path`), xóa cùng job. Hủy = SIGTERM (Windows: CTRL_BREAK) → engine dọn tạm rồi thoát; bị giết cứng thì lần chạy sau dọn thư mục `doimat_*` cũ hơn 12 giờ.
+- Khung PNG tạm của FaceFusion đặt trong thư mục tạm của job (`--temp-path`), xóa cùng job. Hủy = `huy` qua stdin (xem mục 5; SIGTERM vẫn được xử lý cho trường hợp chạy tay) → engine dọn tạm rồi thoát; bị giết cứng thì lần chạy sau dọn thư mục `doimat_*` cũ hơn 12 giờ.
 - Tiến độ gửi lên UI: lượt i/N, % khung, thời gian ước tính, phân tích từ output FaceFusion.
 
 ### 6.5 Giao diện
@@ -173,6 +177,9 @@ Mọi lỗi từ engine có `ma` cố định, UI dịch sang lời dễ hiểu 
 - Video không đọc được.
 - Không ghi được file kết quả (`KHONG_GHI_DUOC_KET_QUA`, vd file cũ đang mở trong trình phát): kết quả vẫn giữ ở `<tên>.dang_ghi.mp4`, thông báo kèm đường dẫn.
 - GPU chọn không có trên máy: `THAM_SO_SAI` kèm danh sách GPU có sẵn.
+- Người dùng bấm Hủy: `DA_HUY` (UI quay về bước trước, giữ lựa chọn, không hiện lỗi).
+- Engine không chạy được hoặc chết mà không báo kết quả (thiếu Python, crash): `ENGINE_KHONG_CHAY` (app tự sinh) kèm mã thoát và 20 dòng stderr cuối.
+- *(Chưa làm)* Hết RAM chưa được phát hiện riêng: rơi vào `FACEFUSION_LOI`, lời nhắn gợi ý giảm số luồng.
 
 Nút "Mở log" luôn có.
 
