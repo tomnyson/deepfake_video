@@ -6,21 +6,39 @@ from typing import List
 
 import numpy
 
-from engine.giao_thuc import CHUA_CAI_DAT, FACEFUSION_LOI, LoiEngine
+from engine.giao_thuc import CHUA_CAI_DAT, FACEFUSION_LOI, LoiEngine, THAM_SO_SAI
 from engine.gom_nguoi import MatPhatHien
 from engine.tien_ich import THU_MUC_FF
 
 _da_khoi_tao = False
 
 
-def khoi_tao(gpu: str = '') -> None:
-	global _da_khoi_tao
-	if _da_khoi_tao:
-		return
+def _nap_facefusion() -> None:
 	if not os.path.isfile(os.path.join(THU_MUC_FF, 'facefusion.py')):
 		raise LoiEngine(CHUA_CAI_DAT, 'Chua cai FaceFusion o ' + THU_MUC_FF)
 	if THU_MUC_FF not in sys.path:
 		sys.path.insert(0, THU_MUC_FF)
+
+
+def gpu_co_san() -> List[str]:
+	"""Dung danh sach FaceFusion chap nhan cho --execution-providers."""
+	_nap_facefusion()
+	from facefusion.execution import get_available_execution_providers
+	return list(get_available_execution_providers())
+
+
+def kiem_gpu(gpu: str) -> None:
+	"""gpu sai -> argparse cua FaceFusion goi sys.exit(2) khong loi nao: bat truoc, bao THAM_SO_SAI."""
+	if gpu and gpu not in gpu_co_san():
+		raise LoiEngine(THAM_SO_SAI, 'May nay khong co "%s". Co: %s' % (gpu, ', '.join(gpu_co_san())))
+
+
+def khoi_tao(gpu: str = '') -> None:
+	global _da_khoi_tao
+	if _da_khoi_tao:
+		return
+	_nap_facefusion()
+	kiem_gpu(gpu)
 	os.chdir(THU_MUC_FF)
 	from facefusion import face_classifier, face_detector, face_landmarker, face_recognizer, state_manager
 	from facefusion.args import apply_args

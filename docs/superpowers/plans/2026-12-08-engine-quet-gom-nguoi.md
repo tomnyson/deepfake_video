@@ -213,15 +213,17 @@ Chạy test: `venv/bin/python -m pytest -v` (từ `Tool_doi_mat/`).
 
   Schema `quet.json`:
   ```json
-  {"phien_ban": 1,
+  {"phien_ban": 2,
    "video": {"duong_dan": "...", "ma": "...", "fps": 30.0, "tong_khung": 7602},
    "buoc": 5, "nguong": 0.38, "toi_thieu": 3,
    "nguoi": [{"id": "n1", "so_lan": 450, "anh_dai_dien": "n1.jpg",
               "canh_mau": [{"khung": 4110, "anh": "n1_c0.jpg"}],
               "tham_chieu": {"khung": 4110, "vi_tri": 0},
               "exemplars": [[0.01, "...512 số..."]]}],
-   "nguoi_it": {"so_lan": 12, "exemplars": [["..."]]}}
+   "nguoi_it": {"so_lan": 12, "exemplars": [["..."]]},
+   "goi_y_gop": [{"a": "n1", "b": "n4", "khoang_cach": 0.387}]}
   ```
+  - `goi_y_gop` (thêm sau review, phiên bản 2): cặp người TB `(1-cos)/2` < 0,41 và không chung khung nào; chỉ gợi ý, app gửi lại qua `gop` khi người dùng xác nhận.
   - `id` đánh `n1`, `n2`… theo `so_lan` giảm dần.
   - `tham_chieu` là mặt đại diện.
   - Ảnh đại diện và cảnh mẫu: cắt bbox nới rộng 60%, cạnh dài tối đa 256px.
@@ -279,7 +281,7 @@ Chạy test: `venv/bin/python -m pytest -v` (từ `Tool_doi_mat/`).
     ```
     - `thu` có thể `null`.
     - `gop` là tùy chọn (spec 6.3, "gộp 2 thẻ"). Mỗi danh sách gộp thành một người mang id phần tử đầu: exemplars nối lại, `so_lan` cộng lại, `tham_chieu` của phần tử đầu. Gộp làm trước mọi bước khác; `gan` chỉ được dùng id phần tử đầu, dùng id đã bị gộp thì `THAM_SO_SAI`.
-    - Thứ tự lượt: các người trong `gan`, theo `so_lan` giảm dần. Làm nét chỉ ở lượt cuối.
+    - Thứ tự lượt: các người trong `gan`, theo `so_lan` giảm dần. Làm nét ở mọi lượt (sửa sau review: face_enhancer cũng qua luật chọn).
     - Sự kiện tiến độ: `{"buoc": "lam_nong"}`, và `{"buoc": "doi", "luot": i, "so_luot": N, "nguoi": "n1", "xong": x, "tong": t}`.
     - Chạy thử: giữ mẹo của `doi_mat.py: tao_doan_thu/hoan_thien_thu`. Ghép khung `tham_chieu` của các người được gán vào đầu clip; mặt tham chiếu của lượt i là khung i, vị trí `tham_chieu.vi_tri`. Tên ra: `<goc>_thu_<tu>s<duoi>`.
     - Kết quả ghi `<dau_ra>.dang_ghi.mp4` rồi `os.replace`. Thư mục tạm luôn bị xóa (`finally`).

@@ -22,7 +22,6 @@ for duong_dan in (os.getcwd(), THU_MUC_TOOL):
 import numpy  # noqa: E402
 
 from engine.luat_chon import duoc_doi  # noqa: E402
-from facefusion import conda, core, face_selector  # noqa: E402
 
 _khoa = threading.Lock()
 _dem = { 'giu': 0, 'bo': 0 }
@@ -45,9 +44,22 @@ def tao_find_match_faces(luot: str, nhom: dict, do_giong: float):
 	return find_match_faces
 
 
+class _ThamChieuGia:
+	"""Thay mat tham chieu khi khung tham chieu khong co mat: luat cua ta khong dung tham chieu."""
+
+
+def bo_qua_tham_chieu(get_one_face):
+	"""FaceFusion chi goi find_match_faces neu co mat tham chieu -> luon tra mot doi tuong khac None."""
+	def boc(faces, position = 0):
+		return get_one_face(faces, position) or _ThamChieuGia()
+	return boc
+
+
 if __name__ == '__main__':
+	from facefusion import conda, core, face_selector
 	conda.setup()
 	face_selector.find_match_faces = tao_find_match_faces(*doc_luot(os.environ['DOIMAT_LUOT']))
+	face_selector.get_one_face = bo_qua_tham_chieu(face_selector.get_one_face)
 	try:
 		core.cli()
 	finally:

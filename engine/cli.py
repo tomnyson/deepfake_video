@@ -9,22 +9,29 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import sys
 import tempfile
 import traceback
 
 from engine import giao_thuc
-from engine.giao_thuc import CHUA_CAI_DAT, LOI_KHONG_RO, LoiEngine, THAM_SO_SAI, phat
-from engine.tien_ich import THU_MUC_FF
-
-TEN_GPU = { 'CoreMLExecutionProvider': 'coreml', 'CUDAExecutionProvider': 'cuda', 'DmlExecutionProvider': 'directml',
-	'TensorrtExecutionProvider': 'tensorrt', 'ROCMExecutionProvider': 'rocm', 'CPUExecutionProvider': 'cpu' }
-
+from engine.giao_thuc import LOI_KHONG_RO, LoiEngine, THAM_SO_SAI, phat
 
 def _tach_stdout_cho_json() -> None:
 	fd_json = os.dup(1)
 	os.dup2(2, 1)
 	giao_thuc.dat_dau_ra(os.fdopen(fd_json, 'w', encoding = 'utf-8', buffering = 1))
+
+
+def _dung(so_hieu, khung) -> None:
+	raise SystemExit(128 + so_hieu)
+
+
+def cai_tin_hieu() -> None:
+	"""Nut Huy cua app gui SIGTERM (Windows: CTRL_BREAK) -> SystemExit -> cac finally don thu muc tam."""
+	signal.signal(signal.SIGTERM, _dung)
+	if hasattr(signal, 'SIGBREAK'):
+		signal.signal(signal.SIGBREAK, _dung)
 
 
 def _doc_tham_so(duong_dan: str) -> dict:
@@ -45,12 +52,9 @@ def _bat_buoc(tham_so: dict, *khoa: str) -> None:
 
 
 def lenh_kiem_tra(tham_so: dict, file_log: str) -> dict:
-	if not os.path.isfile(os.path.join(THU_MUC_FF, 'facefusion.py')):
-		raise LoiEngine(CHUA_CAI_DAT, 'Chua cai FaceFusion o ' + THU_MUC_FF)
-	sys.path.insert(0, THU_MUC_FF)
-	import onnxruntime
+	from engine import ff_ket_noi
+	gpu = ff_ket_noi.gpu_co_san()
 	from facefusion.metadata import get as lay_metadata
-	gpu = [ TEN_GPU[p] for p in onnxruntime.get_available_providers() if p in TEN_GPU ]
 	return { 'facefusion': lay_metadata('version'), 'ffmpeg': bool(shutil.which('ffmpeg') and shutil.which('ffprobe')),
 		'gpu_co_san': gpu }
 
@@ -79,8 +83,10 @@ def lenh_kiem_anh(tham_so: dict, file_log: str) -> dict:
 
 
 def lenh_doi(tham_so: dict, file_log: str) -> dict:
+	from engine import ff_ket_noi
 	from engine.doi import chay_job
 	_bat_buoc(tham_so, 'quet', 'video', 'dau_ra', 'gan')
+	ff_ket_noi.kiem_gpu(tham_so.get('gpu') or '')
 	job = { **tham_so, 'quet': os.path.abspath(tham_so['quet']), 'video': os.path.abspath(tham_so['video']),
 		'dau_ra': os.path.abspath(tham_so['dau_ra']),
 		'gan': { ma: os.path.abspath(anh) for ma, anh in tham_so['gan'].items() } }
@@ -92,6 +98,7 @@ LENH = { 'kiem_tra': lenh_kiem_tra, 'quet': lenh_quet, 'kiem_anh': lenh_kiem_anh
 
 def main(argv = None) -> int:
 	_tach_stdout_cho_json()
+	cai_tin_hieu()
 	p = argparse.ArgumentParser(prog = 'engine.cli', add_help = False)
 	p.add_argument('lenh')
 	p.add_argument('--tham-so', default = '')
@@ -106,6 +113,9 @@ def main(argv = None) -> int:
 		return 0
 	except LoiEngine as loi:
 		phat('loi', ma = loi.ma, thong_bao = loi.thong_bao)
+		return 1
+	except (SystemExit, KeyboardInterrupt) as loi:  # bi huy, hoac argparse cua FaceFusion thoat
+		phat('loi', ma = LOI_KHONG_RO, thong_bao = 'Engine dung giua chung (%s: %s)' % (type(loi).__name__, loi))
 		return 1
 	except Exception as loi:  # loi khong luong truoc: chi tiet vao log, app nhan ma chung
 		with open(ts.log, 'a', encoding = 'utf-8', errors = 'replace') as log:

@@ -44,3 +44,14 @@ def test_cli_kiem_tra(tmp_path):
 	assert ma == 0
 	kq = dong[-1]['du_lieu']
 	assert kq['facefusion'] == '3.9.2' and kq['ffmpeg'] is True and 'cpu' in kq['gpu_co_san']
+
+
+@pytest.mark.tich_hop
+def test_cli_gpu_khong_co(tmp_path):
+	video = tmp_path / 'v.mp4'
+	subprocess.run([ 'ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=30', '-t', '1',
+		'-pix_fmt', 'yuv420p', str(video) ], check = True)
+	tham_so = tmp_path / 't.json'
+	tham_so.write_text(json.dumps({ 'video': str(video), 'thu_muc': str(tmp_path / 'q'), 'gpu': 'khong_co_gpu' }), encoding = 'utf-8')
+	ma, dong = chay_cli('quet', '--tham-so', str(tham_so))
+	assert ma == 1 and dong[-1]['loai'] == 'loi' and dong[-1]['ma'] == 'THAM_SO_SAI'

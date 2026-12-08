@@ -4,17 +4,21 @@ import json
 import os
 import shutil
 import tempfile
+import time
 from typing import Callable, Dict, List
 
 import cv2
 
 from engine import goi_ff
 from engine.doan_thu import hoan_thien_thu, tao_doan_thu
-from engine.giao_thuc import FACEFUSION_LOI, KHONG_THAY_MAT_NGUON, LoiEngine, THAM_SO_SAI, VIDEO_KHONG_DOC_DUOC
+from engine.giao_thuc import (FACEFUSION_LOI, KHONG_GHI_DUOC_KET_QUA, KHONG_THAY_MAT_NGUON, LoiEngine, THAM_SO_SAI,
+	VIDEO_KHONG_DOC_DUOC)
 from engine.tien_do import doc_dong
 from engine.tien_ich import doc_anh, ghi_anh, lay_fps
 
 BaoTienDo = Callable[[dict], None]
+TIEN_TO_TAM = 'doimat_'
+RAC_CU_HON = 12 * 3600  # thu muc tam cua lan chay bi giet (SIGKILL / taskkill /F) cu hon 12 gio
 
 
 def _doc_quet(duong_dan: str) -> dict:
@@ -82,23 +86,52 @@ def _ten_dau_ra(job: dict) -> str:
 	return dau_ra
 
 
+def don_rac(thu_muc_tam: str, dang_ghi: str) -> None:
+	"""Lan chay bi giet cung khong kip chay finally: xoa thu muc tam cu va file .dang_ghi cua chinh dau ra nay."""
+	han = time.time() - RAC_CU_HON
+	for ten in os.listdir(thu_muc_tam):
+		duong_dan = os.path.join(thu_muc_tam, ten)
+		if ten.startswith(TIEN_TO_TAM) and os.path.isdir(duong_dan) and os.path.getmtime(duong_dan) < han:
+			shutil.rmtree(duong_dan, ignore_errors = True)
+	if os.path.exists(dang_ghi):
+		os.remove(dang_ghi)
+
+
+def _cung_file(a: str, b: str) -> bool:
+	return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b)) or (
+		os.path.exists(a) and os.path.exists(b) and os.path.samefile(a, b))
+
+
 def chay_job(job: dict, bao_tien_do: BaoTienDo, file_log: str) -> str:
 	quet = _doc_quet(job.get('quet', ''))
 	theo_id = gop_nguoi(quet.get('nguoi', []), job.get('gop') or [])
 	cac_luot = _kiem_tra_job(job, theo_id)
 	video = os.path.abspath(job['video'])
 	dau_ra = _ten_dau_ra(job)
+	if _cung_file(video, dau_ra):
+		raise LoiEngine(THAM_SO_SAI, 'File ket qua trung video goc, chon ten khac: ' + dau_ra)
 	dang_ghi = os.path.splitext(dau_ra)[0] + '.dang_ghi.mp4'
 	os.makedirs(os.path.dirname(dau_ra), exist_ok = True)
-	tam = tempfile.mkdtemp(prefix = 'doimat_')
+	don_rac(tempfile.gettempdir(), dang_ghi)
+	tam = tempfile.mkdtemp(prefix = TIEN_TO_TAM)
+	xong = False
 	try:
 		_chay_cac_luot(job, quet, theo_id, cac_luot, video, dang_ghi, tam, bao_tien_do, file_log)
-		os.replace(dang_ghi, dau_ra)
+		xong = True
+		_doi_ten_ket_qua(dang_ghi, dau_ra)
 	finally:
 		shutil.rmtree(tam, ignore_errors = True)
-		if os.path.exists(dang_ghi):
+		if not xong and os.path.exists(dang_ghi):
 			os.remove(dang_ghi)
 	return dau_ra
+
+
+def _doi_ten_ket_qua(dang_ghi: str, dau_ra: str) -> None:
+	"""Doi ten loi (Windows: file cu dang mo trong trinh phat) -> giu ket qua, khong xoa ban render."""
+	try:
+		os.replace(dang_ghi, dau_ra)
+	except OSError as loi:
+		raise LoiEngine(KHONG_GHI_DUOC_KET_QUA, 'Khong ghi duoc %s (%s). Ket qua da luu tai: %s' % (dau_ra, loi, dang_ghi))
 
 
 def _chay_cac_luot(job, quet, theo_id, cac_luot, video, dang_ghi, tam, bao_tien_do, file_log) -> None:
@@ -117,8 +150,9 @@ def _chay_cac_luot(job, quet, theo_id, cac_luot, video, dang_ghi, tam, bao_tien_
 		ra = ra_cuoi if cuoi else os.path.join(tam, 'buoc_%d.mp4' % (i + 1))
 		do_giong = float((job.get('do_giong_rieng') or {}).get(ma, job.get('do_giong', 0.4)))
 		nguon = _them_vien(job['gan'][ma], os.path.join(tam, 'nguon_%d.png' % i))
+		# face_enhancer cung qua luat chon -> moi luot chi lam net mat cua nguoi do: bat o moi luot
 		lenh = goi_ff.tao_lenh(nguon, hien_tai, ra, khung_mau[i], int(nguoi['tham_chieu']['vi_tri']), do_giong,
-			cuoi and bool(job.get('lam_net_mat')), job)
+			bool(job.get('lam_net_mat')), job, tam)
 		file_luot = _ghi_file_luot(tam, i, ma, do_giong, theo_id, quet)
 		if goi_ff.dung_coreml(job.get('gpu') or ''):
 			bao_tien_do({ 'buoc': 'lam_nong' })

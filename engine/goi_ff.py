@@ -31,16 +31,22 @@ def _chay_lenh(lenh: List[str], cwd: str, env: Mapping[str, str], file_log: str,
 		log.write('\n$ ' + ' '.join(lenh) + '\n')
 		log.flush()
 		tien_trinh = subprocess.Popen(lenh, cwd = cwd, env = dict(env), stdout = subprocess.PIPE, stderr = subprocess.STDOUT)
-		con_lai = ''
-		for khoi in iter(lambda: tien_trinh.stdout.read1(4096), b''):
-			chu = khoi.decode('utf-8', errors = 'replace')
-			log.write(chu)
-			*dong_xong, con_lai = _TACH_DONG.split(con_lai + chu)
-			for dong in dong_xong:
-				khi_co_dong(dong)
-		if con_lai:
-			khi_co_dong(con_lai)
-		return tien_trinh.wait()
+		try:
+			con_lai = ''
+			for khoi in iter(lambda: tien_trinh.stdout.read1(4096), b''):
+				chu = khoi.decode('utf-8', errors = 'replace')
+				log.write(chu)
+				*dong_xong, con_lai = _TACH_DONG.split(con_lai + chu)
+				for dong in dong_xong:
+					khi_co_dong(dong)
+			if con_lai:
+				khi_co_dong(con_lai)
+			return tien_trinh.wait()
+		finally:
+			# loi / bi huy giua chung -> khong de FaceFusion chay mo coi tren thu muc tam sap bi xoa
+			if tien_trinh.poll() is None:
+				tien_trinh.kill()
+				tien_trinh.wait()
 
 
 def dung_coreml(gpu: str) -> bool:
@@ -57,10 +63,12 @@ def lam_nong_coreml(file_log: str) -> None:
 
 
 def tao_lenh(nguon: str, dich: str, dau_ra: str, khung_tham_chieu: int, vi_tri: int, do_giong: float,
-	lam_net: bool, tuy_chon: Mapping) -> List[str]:
+	lam_net: bool, tuy_chon: Mapping, thu_muc_tam: str) -> List[str]:
 	lenh = [
 		sys.executable, FF_CHAY, 'headless-run',
 		'-s', nguon, '-t', dich, '-o', dau_ra,
+		# khung PNG cua FaceFusion (hang chuc GB) nam trong thu muc tam cua job -> bi xoa cung job
+		'--temp-path', thu_muc_tam,
 		'--processors', 'face_swapper', *([ 'face_enhancer' ] if lam_net else []),
 		'--face-swapper-model', tuy_chon.get('model') or 'hyperswap_1a_256',
 		'--face-selector-mode', 'reference',

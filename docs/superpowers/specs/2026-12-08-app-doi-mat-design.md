@@ -103,12 +103,15 @@ Log chi tiết (kể cả output của FaceFusion) ghi vào file log, không l�
 ### 6.3 Gán mặt
 - Mỗi thẻ người có nút "Chọn ảnh mặt mới". Ngay khi chọn, chạy `kiem_anh`: phải tìm thấy **đúng 1 khuôn mặt** (có thêm viền 25% như `them_vien`). Không thấy mặt hoặc thấy nhiều mặt thì báo ngay trên thẻ.
 - Người dùng có thể **gộp 2 thẻ** (máy tách nhầm 1 người thành 2) và **xem các cảnh** của một người. Tách thẻ để dành bản sau.
+- *(Quyết định của Claude, sau test đầu–cuối)* Máy **thường tách 1 người theo góc mặt** (vd bé nhìn thẳng / bé cúi nghiêng: TB 0,387, không bao giờ cùng khung). Nếu chỉ gán ảnh cho thẻ nhìn thẳng thì khung nghiêng không được đổi → chớp. `quet.json` có thêm `goi_y_gop`: cặp thẻ có khoảng cách trung bình < 0,41 **và** không bao giờ xuất hiện cùng khung, gần nhất trước. UI **phải** hiện rõ các gợi ý này (vd "Có thể cùng người với …" kèm nút Gộp) trên thẻ được gán ảnh. Engine **không tự gộp**: gộp nhầm → đổi nhầm mặt, tệ hơn sót.
 
 ### 6.4 Đổi mặt (`engine/doi.py`)
-- Giữ pipeline nhiều lượt hiện có (mỗi người được gán là 1 lượt; làm nét GFPGAN ở lượt cuối nếu bật), chế độ chạy thử (ghép mặt mẫu vào đầu clip rồi cắt bỏ) và cơ chế CoreML warm-up/thử lại.
+- Giữ pipeline nhiều lượt hiện có (mỗi người được gán là 1 lượt; làm nét GFPGAN **ở mọi lượt** nếu bật — face_enhancer cũng đi qua luật chọn nên mỗi lượt chỉ làm nét mặt của chính người đó; tổng công GFPGAN không đổi), chế độ chạy thử (ghép mặt mẫu vào đầu clip rồi cắt bỏ) và cơ chế CoreML warm-up/thử lại.
 - **Nâng cấp luật "người giống nhất":** thay vì 1 mặt mẫu/người, so khuôn mặt với **exemplars của mọi nhóm, kể cả nhóm không được gán**. Khoảng cách tới một người = khoảng cách nhỏ nhất tới các exemplars của người đó. Chỉ đổi khi người của lượt này là gần nhất **và** khoảng cách < `do_giong` (mặc định 0,4). Nhờ có nhóm không gán, người lạ gần với chính nhóm của họ sẽ không bị đổi.
 - *(Quyết định của Claude)* Luật này **thay hẳn** `find_match_faces` của FaceFusion, không lọc sau nó như `ff_chay.py` hiện tại. Lọc sau thì mặt nghiêng, vốn đã bị loại bởi so sánh với 1 mặt mẫu, sẽ không bao giờ tới được bước so exemplars, và mặt lại chớp. Tham số `--reference-frame-number/--reference-face-position` vẫn truyền (FaceFusion cần một mặt tham chiếu hợp lệ mới gọi tới bước khớp), nhưng không còn quyết định ai được đổi. Mẹo chạy thử (ghép khung mẫu vào đầu clip) giữ lại chỉ để có khung tham chiếu đó.
 - Exemplars lấy từ video gốc (không phải video trung gian sau các lượt trước), giống bản CLI.
+- Bộ theo dõi mặt: `--face-tracker-score 0.3` + `--target-frame-amount 5` (cửa sổ ±5 khung; mặc định ±2 không nối được khi detector bỏ sót 5 khung liền → chớp). `get_one_face` của FaceFusion được bọc để khung tham chiếu không có mặt cũng không làm lượt bỏ qua luật.
+- Khung PNG tạm của FaceFusion đặt trong thư mục tạm của job (`--temp-path`), xóa cùng job. Hủy = SIGTERM (Windows: CTRL_BREAK) → engine dọn tạm rồi thoát; bị giết cứng thì lần chạy sau dọn thư mục `doimat_*` cũ hơn 12 giờ.
 - Tiến độ gửi lên UI: lượt i/N, % khung, thời gian ước tính, phân tích từ output FaceFusion.
 
 ### 6.5 Giao diện
@@ -168,6 +171,8 @@ Mọi lỗi từ engine có `ma` cố định, UI dịch sang lời dễ hiểu 
 - Hết RAM (gợi ý giảm số luồng).
 - FaceFusion lỗi model (Mac: đã tự thử lại; gợi ý chọn GPU "cpu").
 - Video không đọc được.
+- Không ghi được file kết quả (`KHONG_GHI_DUOC_KET_QUA`, vd file cũ đang mở trong trình phát): kết quả vẫn giữ ở `<tên>.dang_ghi.mp4`, thông báo kèm đường dẫn.
+- GPU chọn không có trên máy: `THAM_SO_SAI` kèm danh sách GPU có sẵn.
 
 Nút "Mở log" luôn có.
 

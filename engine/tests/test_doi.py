@@ -9,7 +9,7 @@ import pytest
 
 from engine import goi_ff
 from engine.doi import chay_job
-from engine.giao_thuc import FACEFUSION_LOI, KHONG_THAY_MAT_NGUON, LoiEngine, THAM_SO_SAI
+from engine.giao_thuc import FACEFUSION_LOI, KHONG_GHI_DUOC_KET_QUA, KHONG_THAY_MAT_NGUON, LoiEngine, THAM_SO_SAI
 from engine.tests.du_lieu_gia import tam_ngau_nhien
 from engine.tien_ich import ghi_anh
 
@@ -100,7 +100,6 @@ def test_doi_thu_tu_luot_va_lam_net(job, monkeypatch):
 	ra = chay_job(job, su_kien.append, os.devnull)
 	assert ra == job['dau_ra'] and os.path.isfile(ra)
 	assert [ l['luot']['luot'] for l in ff.lan ] == [ 'n1', 'n2' ]
-	assert 'face_enhancer' not in ff.lan[0]['lenh'] and 'face_enhancer' in ff.lan[1]['lenh']
 	assert gia_tri(ff.lan[0]['lenh'], '--reference-face-distance') == '0.45'
 	assert gia_tri(ff.lan[1]['lenh'], '--reference-face-distance') == '0.4'
 	assert gia_tri(ff.lan[0]['lenh'], '--face-tracker-score') == '0.3'
@@ -131,3 +130,51 @@ def test_doi_che_do_thu(job, monkeypatch):
 	so_khung = subprocess.run([ 'ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0',
 		'-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', ra ], capture_output = True, text = True).stdout.strip()
 	assert abs(int(so_khung) - 30) <= 1
+
+
+def test_doi_lam_net_moi_luot(job, monkeypatch):
+	"""face_enhancer cung qua luat chon -> moi luot chi lam net mat cua chinh no: phai bat o moi luot."""
+	ff = FaceFusionGia()
+	monkeypatch.setattr(goi_ff, '_chay_lenh', ff)
+	chay_job(job, lambda e: None, os.devnull)
+	assert all('face_enhancer' in l['lenh'] for l in ff.lan)
+
+
+def test_doi_temp_facefusion_nam_trong_thu_muc_tam(job, monkeypatch):
+	ff = FaceFusionGia()
+	monkeypatch.setattr(goi_ff, '_chay_lenh', ff)
+	chay_job(job, lambda e: None, os.devnull)
+	for l in ff.lan:
+		assert os.path.basename(gia_tri(l['lenh'], '--temp-path')).startswith('doimat_')
+
+
+def test_doi_doi_ten_loi_giu_ket_qua(job, monkeypatch):
+	monkeypatch.setattr(goi_ff, '_chay_lenh', FaceFusionGia())
+	def doi_ten_loi(a, b):
+		raise PermissionError('file dang mo')
+	monkeypatch.setattr(os, 'replace', doi_ten_loi)
+	with pytest.raises(LoiEngine) as loi:
+		chay_job(job, lambda e: None, os.devnull)
+	assert loi.value.ma == KHONG_GHI_DUOC_KET_QUA
+	giu = os.path.splitext(job['dau_ra'])[0] + '.dang_ghi.mp4'
+	assert giu in loi.value.thong_bao and os.path.isfile(giu)
+
+
+def test_doi_khong_ghi_de_video_goc(job, monkeypatch):
+	monkeypatch.setattr(goi_ff, '_chay_lenh', FaceFusionGia())
+	kich_thuoc = os.path.getsize(job['video'])
+	with pytest.raises(LoiEngine) as loi:
+		chay_job({ **job, 'dau_ra': job['video'] }, lambda e: None, os.devnull)
+	assert loi.value.ma == THAM_SO_SAI and os.path.getsize(job['video']) == kich_thuoc
+
+
+def test_don_rac_lan_chay_bi_giet(tmp_path):
+	from engine.doi import don_rac
+	cu, moi = tmp_path / 'doimat_cu', tmp_path / 'doimat_moi'
+	cu.mkdir()
+	moi.mkdir()
+	os.utime(cu, (0, 0))
+	dang_ghi = tmp_path / 'kq.dang_ghi.mp4'
+	dang_ghi.write_bytes(b'x')
+	don_rac(str(tmp_path), str(dang_ghi))
+	assert not cu.exists() and moi.exists() and not dang_ghi.exists()
