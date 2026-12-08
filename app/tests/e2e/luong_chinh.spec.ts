@@ -16,23 +16,24 @@ test('lan dau phai dong y, lan sau khong hoi lai', async () => {
   await b.app.close()
 })
 
-test('luong day du: quet, gan anh, gop theo goi y, chay thu, xem ket qua', async () => {
+test('luong day du: quet, gan anh tu gop canh giong, gop tay theo goi y, chay thu', async () => {
   const ud = taoUserData()
   const { app, w } = await moApp(ud)
   await dongY(w)
   await giaMoFile(app, VIDEO_NGUON)
   await w.getByTestId('chon-video').click()
-  await expect(w.getByTestId('the-n1')).toBeVisible()
-  await expect(w.getByTestId('the-n2')).toBeVisible()
-  await expect(w.getByTestId('the-n3')).toBeVisible()
-  await expect(w.getByTestId('goi-y-n1-n3')).toBeVisible()
+  for (const id of ['n1', 'n2', 'n3', 'n4']) await expect(w.getByTestId(`the-${id}`)).toBeVisible()
 
+  // gan anh n1 -> n4 (cung nguoi, goc khac) tu vao n1
   await giaMoFile(app, path.join(MAU, 'anh_moi.jpg'))
-  await w.getByTestId('chon-anh-n3').click()
-  await expect(w.getByTestId('trang-thai-anh-n3')).toContainText('✓')
-  await w.getByTestId('goi-y-n3-n1').click()
-  await expect(w.getByTestId('the-n3')).toHaveCount(0)
+  await w.getByTestId('chon-anh-n1').click()
   await expect(w.getByTestId('trang-thai-anh-n1')).toContainText('✓')
+  await expect(w.getByTestId('the-n4')).toHaveCount(0)
+  await expect(w.getByTestId('tu-gop-n1')).toContainText('1')
+
+  // gop tay: n3 ~ n2 (the chua gan anh, khong tu gop)
+  await w.getByTestId('goi-y-n2-n3').click()
+  await expect(w.getByTestId('the-n3')).toHaveCount(0)
 
   await w.getByTestId('o-tu').fill('00:05')
   await w.getByTestId('chay-thu').click()
@@ -46,7 +47,13 @@ test('luong day du: quet, gan anh, gop theo goi y, chay thu, xem ket qua', async
 
   const thamSo = JSON.parse(readFileSync(path.join(ud, 'doi_thamso.json'), 'utf8'))
   expect(Object.keys(thamSo.gan)).toEqual(['n1'])
-  expect(thamSo.gop).toEqual([['n1', 'n3']])
+  expect(thamSo.gop).toEqual(
+    expect.arrayContaining([
+      ['n2', 'n3'],
+      ['n1', 'n4']
+    ])
+  )
+  expect(thamSo.gop).toHaveLength(2)
   expect(thamSo.thu).toEqual({ tu: 5, dai: 10 })
   expect(thamSo.video).toBe(VIDEO_NGUON)
   await app.close()

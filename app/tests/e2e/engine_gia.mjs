@@ -47,19 +47,32 @@ if (lenh === 'kiem_tra') {
   mkdirSync(t.thu_muc, { recursive: true })
   for (const f of ['n1', 'n2', 'n3', 'n1_c0', 'n2_c0', 'n3_c0'])
     copyFileSync(path.join(MAU, f + '.jpg'), path.join(t.thu_muc, f + '.jpg'))
+  // n4 = n1 nhin nghieng (dung lai anh n1)
+  copyFileSync(path.join(MAU, 'n1.jpg'), path.join(t.thu_muc, 'n4.jpg'))
+  copyFileSync(path.join(MAU, 'n1_c0.jpg'), path.join(t.thu_muc, 'n4_c0.jpg'))
   const quet = {
-    phien_ban: 2,
+    phien_ban: 3,
     video: { duong_dan: t.video, ma: 'gia', fps: 30, tong_khung: 900 },
     buoc: 5,
     nguong: t.nguong ?? 0.38,
     toi_thieu: 3,
-    nguoi: [nguoi('n1', 100, 150), nguoi('n2', 60, 300), nguoi('n3', 20, 450)],
+    nguoi: [
+      nguoi('n1', 100, 150),
+      nguoi('n2', 60, 300),
+      nguoi('n3', 20, 450),
+      nguoi('n4', 15, 600)
+    ],
     nguoi_it: { so_lan: 4, exemplars: [] },
-    goi_y_gop: [{ a: 'n1', b: 'n3', khoang_cach: 0.39 }]
+    // n4 cung nguoi n1 (tu gop khi n1 co anh); n3 ~ n2 (gop tay)
+    goi_y_gop: [
+      { a: 'n1', b: 'n4', khoang_cach: 0.385 },
+      { a: 'n2', b: 'n3', khoang_cach: 0.39 }
+    ],
+    cung_khung: [['n1', 'n2']]
   }
   const file = path.join(t.thu_muc, 'quet.json')
   writeFileSync(file, JSON.stringify(quet))
-  ra({ loai: 'ket_qua', du_lieu: { quet_json: file, so_nguoi: 3 } })
+  ra({ loai: 'ket_qua', du_lieu: { quet_json: file, so_nguoi: 4 } })
 } else if (lenh === 'kiem_anh') {
   await ngu(150)
   if (path.basename(t.anh).includes('nhieu'))
