@@ -88,7 +88,8 @@ Giới hạn tiền mỗi lần chạy: [$5]
 9. **Hủy** bất kỳ lúc nào: dừng job trên máy thuê (SIGTERM cho engine), rồi destroy. Mọi lỗi sau bước 3 đều đi qua `finally` → destroy.
 
 **6.5 Chống tốn tiền**
-- Hẹn giờ bảo vệ chạy **trên máy thuê** (khởi động trong `onstart`), tự `vastai destroy instance $CONTAINER_ID` bằng `CONTAINER_API_KEY` khi: (a) job xong mà 30 phút chưa có `da_tai_ve`; (b) quá thời gian tối đa tính từ giới hạn tiền ÷ giá/giờ; (c) đang giữ máy sau chạy thử mà hết 15 phút; (d) cài đặt lỗi. Vậy máy được trả kể cả khi máy người dùng tắt hay mất mạng.
+- **Chạm giới hạn tiền khi đang chạy** (người dùng chọn): app hiện hộp "Đã tốn $5, còn khoảng N phút (~$y). Chạy tiếp hay dừng?". [Chạy tiếp] nới giới hạn cho lần thuê này thêm đúng phần ước tính còn lại (cập nhật hẹn giờ trên máy thuê qua SSH); [Dừng] → hủy và trả máy. Không trả lời trong 10 phút, hoặc app đóng → dừng và trả máy.
+- Hẹn giờ bảo vệ chạy **trên máy thuê** (khởi động trong `onstart`), tự `vastai destroy instance $CONTAINER_ID` bằng `CONTAINER_API_KEY` khi: (a) job xong mà 30 phút chưa có `da_tai_ve`; (b) tiền đã tốn vượt 1,5 × giới hạn hiện hành (chặn cứng, phòng app không hỏi được); (c) đang giữ máy sau chạy thử mà hết 15 phút; (d) cài đặt lỗi. Vậy máy được trả kể cả khi máy người dùng tắt hay mất mạng.
 - Mỗi lần mở app và mỗi 10 phút khi đang chạy: liệt kê máy có nhãn `doimat-`. Máy không gắn với job đang chạy → cảnh báo kèm nút **Trả máy**.
 - Đóng app khi đang chạy trên máy thuê: hỏi "Đang chạy trên máy thuê. Đóng app sẽ hủy và trả máy (đã tốn khoảng $x). Đóng?" — [Ở lại] / [Hủy và đóng]. *(Quyết định của Claude, sau kiểm tra của người xây)* v1 không có "chạy tiếp, tải về lần mở sau": phải lưu trạng thái job, khóa SSH, hạn chót, và người dùng dễ mất tiền nếu mở lại sau 30 phút. Để sau.
 
@@ -107,7 +108,7 @@ Giới hạn tiền mỗi lần chạy: [$5]
 | `VAST_KHONG_CO_MAY` | không có máy hợp lệ / thuê thất bại 3 lần | "Hiện không thuê được máy phù hợp. Thử lại sau ít phút." |
 | `VAST_CAI_LOI` | script cài trên máy thuê lỗi | "Cài đặt trên máy thuê bị lỗi. Máy đã được trả." + Mở log |
 | `VAST_MAT_KET_NOI` | không nối lại được quá 10 phút | "Mất kết nối với máy thuê. Máy sẽ tự trả sau 30 phút." |
-| `VUOT_GIOI_HAN_TIEN` | ước tính hoặc chi thực tế vượt giới hạn | "Lần chạy này vượt giới hạn $5. Tăng giới hạn trong Cài đặt nếu muốn." |
+| `VUOT_GIOI_HAN_TIEN` | ước tính vượt giới hạn (trước khi thuê), hoặc người dùng chọn Dừng / không trả lời khi chạm giới hạn | "Lần chạy này vượt giới hạn $5. Máy đã được trả. Tăng giới hạn trong Cài đặt nếu muốn." |
 
 ## 9. Kiểm thử
 
