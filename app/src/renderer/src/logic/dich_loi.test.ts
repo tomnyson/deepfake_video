@@ -7,6 +7,11 @@ describe('dichLoi', () => {
     expect(dichLoi('KHONG_GHI_DUOC_KET_QUA').cachXuLy).toMatch(/\.dang_ghi\.mp4/)
     expect(dichLoi('DA_HUY').cachXuLy).toBe('')
   })
+  it('mat ket noi may thue: noi dung khop hanh vi (app da tra may, khong cho 30 phut)', () => {
+    const l = dichLoi('VAST_MAT_KET_NOI')
+    expect(l.tieuDe + l.cachXuLy).not.toMatch(/30 phút/)
+    expect(l.tieuDe).toMatch(/đã trả máy/)
+  })
   it('ma la = loi khong ro', () => {
     expect(dichLoi('XYZ')).toEqual(dichLoi('LOI_KHONG_RO'))
   })

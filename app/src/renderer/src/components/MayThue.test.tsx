@@ -105,7 +105,8 @@ const bg: BaoGia = {
   daTon: 0,
   gioiHan: 5,
   vuotGioiHan: false,
-  thieuTien: false
+  thieuTien: false,
+  dungMayGiu: false
 }
 
 describe('BaoGiaHop', () => {

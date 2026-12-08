@@ -39,6 +39,12 @@ function App(): React.JSX.Element {
   const [s, gui] = useReducer(rutGon, TRANG_THAI_DAU)
   const [moCaiDat, setMoCaiDat] = useState(false)
 
+  const kiemMayBoQuen = (): void =>
+    void api
+      .mayBoQuen()
+      .then((may) => gui({ loai: 'MAY_BO_QUEN', may }))
+      .catch(() => undefined)
+
   useEffect(() => {
     void khoiDong(api, gui)
     return api.khiCoSuKien((e) => {
@@ -49,17 +55,13 @@ function App(): React.JSX.Element {
           hoi: { da_ton: e.da_ton, con_phut: e.con_phut, them: e.them }
         })
       else if (e.loai === 'may_giu') gui({ loai: 'MAY_GIU', den: e.den })
+      else if (e.loai === 'tra_may_loi') kiemMayBoQuen()
     })
   }, [])
 
   useEffect(() => {
-    const kiem = (): void =>
-      void api
-        .mayBoQuen()
-        .then((may) => gui({ loai: 'MAY_BO_QUEN', may }))
-        .catch(() => undefined)
-    kiem()
-    const h = setInterval(kiem, CHU_KY_MAY_BO_QUEN_MS)
+    kiemMayBoQuen()
+    const h = setInterval(kiemMayBoQuen, CHU_KY_MAY_BO_QUEN_MS)
     return () => clearInterval(h)
   }, [])
 

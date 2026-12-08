@@ -134,6 +134,8 @@ export interface DoiMatApi {
 export type SuKienVast =
   | { loai: 'hoi_vuot_tien'; da_ton: number; con_phut: number; them: number }
   | { loai: 'may_giu'; den: number | null }
+  /** Tra may that bai sau nhieu lan: renderer lam moi danh sach may bo quen */
+  | { loai: 'tra_may_loi'; id: number }
 
 /** Mot may GPU dang cho thue tren vast.ai (da loc). */
 export interface MayChao {
@@ -159,4 +161,6 @@ export interface BaoGia {
   gioiHan: number
   vuotGioiHan: boolean
   thieuTien: boolean
+  /** Bao gia cho may dang giu sau chay thu (khong tinh cai dat) */
+  dungMayGiu: boolean
 }

@@ -1,6 +1,7 @@
 /**
  * Mot lan thue may vast.ai: thue -> cai -> gui -> chay engine -> tai ve -> tra may.
  * Moi loi / huy sau khi da co may deu tra may (tru khi dang giu may sau chay thu).
+ * Huy va dong app tra may qua REST ngay, khong cho SSH (kenh co the da chet).
  */
 import { randomBytes } from 'crypto'
 import { readFileSync, renameSync, rmSync, statSync } from 'fs'
@@ -12,7 +13,10 @@ import type { Kenh } from './kenh'
 import type { KhoaSsh } from './kenh_ssh'
 import { LoiVast, type VastApi } from './vast_api'
 
-export type ApiThue = Pick<VastApi, 'soDu' | 'timMay' | 'thue' | 'ganKhoaSsh' | 'layMay' | 'traMay'>
+export type ApiThue = Pick<
+  VastApi,
+  'soDu' | 'timMay' | 'thue' | 'ganKhoaSsh' | 'layMay' | 'traMay' | 'cacMayDoimat'
+>
 
 export const IMAGE_MAY_THUE = 'nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04'
 export const GIU_SAU_CHAY_THU_GIAY = 900
@@ -23,6 +27,10 @@ const SO_MAY_THU = 3
 const LAN_CHO_MAY = 60
 const LAN_CHO_CAI = 240
 const CHO_HOI_VUOT_TIEN_MS = 600_000
+/** Nhip tim: app ghi /doimat/song; may tu tra khi nhip qua cu (xem canh_gac.sh) */
+const NHIP_MS = 60_000
+/** Khoang cho giua cac lan thu tra may (giay) */
+const LUI_TRA_MAY = [2, 4, 8, 15, 30, 30]
 
 export interface HoiVuotTien {
   daTon: number
@@ -30,9 +38,17 @@ export interface HoiVuotTien {
   them: number
 }
 
+export interface MoKenh {
+  host: string
+  port: number
+  /** Host key ghim theo may nay */
+  maMay: number
+  daHuy: () => boolean
+}
+
 export interface TuyChonPhien {
   api: ApiThue
-  moKenh: (host: string, port: number) => Promise<Kenh>
+  moKenh: (o: MoKenh) => Promise<Kenh>
   /** Thu muc may_thue/ (onstart.sh, cai_dat.sh, chay_job.sh, canh_gac.sh) */
   thuMucScript: string
   thuMucEngine: string
@@ -56,11 +72,14 @@ class LoiPhien extends Error {
 }
 
 const tron2 = (x: number): number => Math.ceil(x * 100 - 1e-9) / 100
+const loiChu = (e: unknown): string => String((e as Error)?.message ?? e)
 
 export class PhienThue {
   private id: number | null = null
   private may: MayChao | null = null
   private batDau = 0
+  /** Tien da ton o cac may thu truoc (khong khoi dong duoc) trong lan thue nay */
+  private daTonTruoc = 0
   private kenh: Kenh | null = null
   private host: { host: string; port: number } | null = null
   private giu: { den: number } | null = null
@@ -68,6 +87,9 @@ export class PhienThue {
   private gioiHan: number
   private daHuy = false
   private dangChayJob = false
+  private nhip: ReturnType<typeof setInterval> | null = null
+  /** Ma may tra that bai (de bao nguoi dung) */
+  private traLoi: number | null = null
 
   constructor(private readonly o: TuyChonPhien) {
     this.gioiHan = o.gioiHan
@@ -86,20 +108,29 @@ export class PhienThue {
   }
 
   daTon(): number {
-    if (!this.may || !this.batDau) return 0
-    return tron2(((this.bayGio() - this.batDau) / 3_600_000) * this.may.giaGio)
+    const nay =
+      this.may && this.batDau ? ((this.bayGio() - this.batDau) / 3_600_000) * this.may.giaGio : 0
+    return tron2(this.daTonTruoc + nay)
   }
 
   dangGiu(): { den: number } | null {
     return this.giu ? { ...this.giu } : null
   }
 
-  dangThue(): boolean {
-    return this.id !== null
-  }
-
   maMay(): number | null {
     return this.id
+  }
+
+  /** Ma may vua tra that bai (roi xoa), de bao nguoi dung tra bang tay. */
+  layMayTraLoi(): number | null {
+    const id = this.traLoi
+    this.traLoi = null
+    return id
+  }
+
+  /** Doi gioi han cho lan thue moi (khong doi khi dang giu may). */
+  datGioiHan(n: number): void {
+    if (!this.giu && this.id === null) this.gioiHan = n
   }
 
   async baoGia(
@@ -108,16 +139,17 @@ export class PhienThue {
     soLuot: number,
     dungLuongMb: number
   ): Promise<BaoGia> {
-    let may = this.giu && this.may
+    const dungMayGiu = !!(this.giu && this.may)
+    let may = dungMayGiu ? this.may : null
     if (!may) {
       this.ungVien = await this.o.api.timMay()
       if (!this.ungVien.length)
         throw new LoiVast('VAST_KHONG_CO_MAY', 'Không có máy vast.ai phù hợp')
       may = this.ungVien[0]
     }
-    const { phut, tien } = uocTinh({ soKhung, soLuot, may, dungLuongMb, daCai: !!this.giu })
+    const { phut, tien } = uocTinh({ soKhung, soLuot, may, dungLuongMb, daCai: dungMayGiu })
     const soDu = await this.o.api.soDu()
-    const daTon = this.giu ? this.daTon() : 0
+    const daTon = dungMayGiu ? this.daTon() : 0
     return {
       may,
       phut,
@@ -126,7 +158,8 @@ export class PhienThue {
       daTon,
       gioiHan: this.gioiHan,
       vuotGioiHan: daTon + tien > this.gioiHan,
-      thieuTien: soDu < tien
+      thieuTien: soDu < tien,
+      dungMayGiu
     }
   }
 
@@ -138,9 +171,19 @@ export class PhienThue {
   ): Promise<KetQuaLenh> {
     this.daHuy = false
     const log = this.o.fileLog ?? ''
+    // Bao gia tinh cho may dang giu (khong gom cai dat) ma may da bi tra: khong thue moi theo gia do
+    if (baoGia.dungMayGiu && !this.giu)
+      return {
+        ok: false,
+        ma: 'THAM_SO_SAI',
+        thong_bao: 'Máy giữ đã hết giờ, cần xem báo giá lại',
+        log
+      }
     try {
       if (this.giu) {
         this.giu = null
+        await this.noiLai()
+        this.batNhip()
         await this.lenh(`rm -f ${D}/giu_den`)
       } else {
         await this.thueVaCai(baoGia, thamSo, cb)
@@ -162,43 +205,50 @@ export class PhienThue {
       return { ok: true, du_lieu: { ...ketQua, dau_ra: dauRa, da_ton: this.daTon() }, log }
     } catch (e) {
       const ma = this.daHuy ? 'DA_HUY' : ((e as { ma?: string }).ma ?? 'LOI_KHONG_RO')
-      const thongBao = this.daHuy ? 'Đã hủy' : String((e as Error)?.message ?? e)
+      const thongBao = this.daHuy ? 'Đã hủy' : loiChu(e)
       this.log(`[may thue] loi ${ma}: ${thongBao}`)
       await this.traMay()
       return { ok: false, ma, thong_bao: thongBao, log }
+    } finally {
+      // Dang giu may: van gui nhip tim de canh gac khong tra may truoc het gio giu
+      if (!this.giu) this.dungNhip()
     }
   }
 
-  /** Huy: dung engine tren may thue; vong cho trong chay() se tra may. Dang giu may -> tra ngay. */
+  /**
+   * Huy: tra may qua REST ngay (kenh SSH co the da chet). Vong cho trong chay() thay daHuy
+   * hoac kenh bi dong thi ket thuc voi DA_HUY. Lenh thue dang cho: may moi bi tra khi lenh xong.
+   */
   async huy(): Promise<void> {
     this.daHuy = true
-    if (this.dangChayJob && this.kenh) {
-      await this.kenh.chay(`kill -TERM $(cat ${JOB}/pid) 2>/dev/null`).catch(() => undefined)
-    } else if (this.giu) {
-      await this.traMay()
-    } else {
-      this.kenh?.dong()
-    }
+    if (this.dangChayJob && this.kenh)
+      void this.kenh.chay(`kill -TERM $(cat ${JOB}/pid) 2>/dev/null`).catch(() => undefined)
+    await this.traMay()
   }
 
-  async traMay(): Promise<void> {
+  /** Tra may; thu lai co gian cach. Tra ve false neu van khong tra duoc. */
+  async traMay(): Promise<boolean> {
     const id = this.id
     this.id = null
     this.giu = null
     this.dangChayJob = false
+    this.dungNhip()
     this.kenh?.dong()
     this.kenh = null
-    if (id === null) return
-    for (let lan = 0; lan < 3; lan++) {
+    if (id === null) return true
+    for (const giay of LUI_TRA_MAY) {
       try {
         await this.o.api.traMay(id)
         this.log(`[may thue] da tra may ${id}`)
-        return
+        return true
       } catch (e) {
-        this.log(`[may thue] tra may ${id} loi: ${String((e as Error)?.message ?? e)}`)
-        await this.cho(2000)
+        this.log(`[may thue] tra may ${id} loi: ${loiChu(e)}`)
+        await this.cho(giay * 1000)
       }
     }
+    this.traLoi = id
+    this.log(`[may thue] KHONG tra duoc may ${id}`)
+    return false
   }
 
   private kiemHuy(): void {
@@ -211,6 +261,40 @@ export class PhienThue {
     if (r.ma !== 0)
       throw new LoiPhien('LOI_KHONG_RO', `Lệnh trên máy thuê lỗi (${r.ma}): ${r.ra.slice(-500)}`)
     return r.ra
+  }
+
+  private batNhip(): void {
+    this.dungNhip()
+    const ghi = (): void => void this.kenh?.chay(`date +%s > ${D}/song`).catch(() => undefined)
+    ghi()
+    this.nhip = setInterval(ghi, this.o.choMs ? 200 : NHIP_MS)
+  }
+
+  private dungNhip(): void {
+    if (this.nhip) clearInterval(this.nhip)
+    this.nhip = null
+  }
+
+  private async moKenh(): Promise<Kenh> {
+    const h = this.host as { host: string; port: number }
+    return this.o.moKenh({
+      host: h.host,
+      port: h.port,
+      maMay: this.id as number,
+      daHuy: () => this.daHuy
+    })
+  }
+
+  /** Noi SSH lai (dung lai may giu, hoac sau khi mat ket noi). */
+  private async noiLai(): Promise<void> {
+    this.kenh?.dong()
+    this.kenh = null
+    try {
+      this.kenh = await this.moKenh()
+    } catch (e) {
+      this.kiemHuy()
+      throw new LoiPhien('VAST_MAT_KET_NOI', 'Mất kết nối với máy thuê: ' + loiChu(e))
+    }
   }
 
   private suKienThue(
@@ -228,12 +312,72 @@ export class PhienThue {
     })
   }
 
+  /** Lenh thue loi (vd het thoi gian) co the da tao may: tim theo nhan va tra. */
+  private async traTheoNhan(nhan: string): Promise<void> {
+    try {
+      const ds = await this.o.api.cacMayDoimat()
+      for (const m of ds.filter((x) => x.nhan === nhan)) {
+        this.log(`[may thue] tra may ${m.id} tim theo nhan ${nhan}`)
+        await this.o.api.traMay(m.id).catch((e) => this.log('[may thue] ' + loiChu(e)))
+      }
+    } catch (e) {
+      this.log('[may thue] khong tim duoc may theo nhan: ' + loiChu(e))
+    }
+  }
+
+  private async thueMotMay(
+    may: MayChao,
+    cau: { image: string; disk: number; nhan: string; onstart: string }
+  ): Promise<boolean> {
+    let id: number
+    try {
+      id = await this.o.api.thue(may.id, cau)
+    } catch (e) {
+      if ((e as { ma?: string }).ma === 'VAST_KEY_SAI') throw e
+      this.log(`[may thue] thue may ${may.id} loi: ${loiChu(e)}`)
+      await this.traTheoNhan(cau.nhan)
+      return false
+    }
+    this.id = id
+    this.may = may
+    this.batDau = this.bayGio()
+    this.log(`[may thue] thue may ${id} (${may.gpu}, $${may.giaGio}/h)`)
+    this.kiemHuy()
+    this.host = await this.choMayChay()
+    if (this.host && (await this.noiDuoc(id))) return true
+    this.log(`[may thue] may ${id} khong khoi dong / khong noi SSH duoc, tra may`)
+    this.host = null
+    this.daTonTruoc = this.daTon()
+    this.batDau = 0
+    await this.traMay()
+    return false
+  }
+
+  /** Gan khoa SSH va noi (toi ~10 phut); loi -> false de thu may khac. Huy -> nem DA_HUY. */
+  private async noiDuoc(id: number): Promise<boolean> {
+    try {
+      await this.o.api.ganKhoaSsh(id, this.o.khoaSsh.congKhai)
+      this.kiemHuy()
+      await this.noiLai()
+      return true
+    } catch (e) {
+      this.kiemHuy()
+      if ((e as { ma?: string }).ma === 'VAST_KEY_SAI') throw e
+      this.log(`[may thue] may ${id}: ${loiChu(e)}`)
+      return false
+    }
+  }
+
   private async thueVaCai(
     baoGia: BaoGia,
     thamSo: Record<string, unknown>,
     cb: (s: SuKien) => void
   ): Promise<void> {
-    const onstart = readFileSync(path.join(this.o.thuMucScript, 'onstart.sh'), 'utf8')
+    // Checkout Windows co the doi script sang CRLF: bash tren may thue se hong
+    const onstart = readFileSync(path.join(this.o.thuMucScript, 'onstart.sh'), 'utf8').replace(
+      /\r/g,
+      ''
+    )
     const gb = statSync(String(thamSo.video)).size / 1e9
     const disk = Math.max(40, Math.ceil(3 * gb) + 30)
     const nhan = 'doimat-' + randomBytes(4).toString('hex')
@@ -241,28 +385,25 @@ export class PhienThue {
       0,
       SO_MAY_THU
     )
+    this.daTonTruoc = 0
+    this.host = null
     for (const may of ds) {
       this.kiemHuy()
       this.suKienThue(cb, 'thue')
-      this.id = await this.o.api.thue(may.id, { image: IMAGE_MAY_THUE, disk, nhan, onstart })
-      this.may = may
-      this.batDau = this.bayGio()
-      this.log(`[may thue] thue may ${this.id} (${may.gpu}, $${may.giaGio}/h)`)
-      this.host = await this.choMayChay()
-      if (this.host) break
-      this.log(`[may thue] may ${this.id} khong khoi dong duoc, tra may`)
-      await this.traMay()
+      if (await this.thueMotMay(may, { image: IMAGE_MAY_THUE, disk, nhan, onstart })) break
     }
     if (!this.host || this.id === null)
       throw new LoiPhien('VAST_KHONG_CO_MAY', 'Không thuê được máy phù hợp')
-    await this.o.api.ganKhoaSsh(this.id, this.o.khoaSsh.congKhai)
-    this.kiemHuy()
-    this.kenh = await this.o.moKenh(this.host.host, this.host.port)
+    this.batNhip()
     this.suKienThue(cb, 'cai')
-    await this.kenh.guiThuMuc(this.o.thuMucEngine, `${D}/app/engine`)
-    await this.kenh.guiThuMuc(this.o.thuMucScript, `${D}/app/may_thue`)
+    const kenh = this.kenh as Kenh
+    await kenh.guiThuMuc(this.o.thuMucEngine, `${D}/app/engine`)
+    await kenh.guiThuMuc(this.o.thuMucScript, `${D}/app/may_thue`)
+    // Bo \r roi moi danh dau .da_gui: onstart cho dau nay moi chay canh_gac.sh
     await this.lenh(
-      `echo ${this.may?.giaGio ?? 0} > ${D}/gia_gio && echo ${this.gioiHan} > ${D}/gioi_han && ` +
+      `for f in ${D}/app/may_thue/*.sh; do tr -d '\\r' < "$f" > "$f.t" && mv "$f.t" "$f"; done && ` +
+        `echo ${this.may?.giaGio ?? 0} > ${D}/gia_gio && echo ${this.gioiHan} > ${D}/gioi_han && ` +
+        `touch ${D}/app/may_thue/.da_gui && ` +
         `nohup bash ${D}/app/may_thue/cai_dat.sh > /dev/null 2>&1 < /dev/null &`
     )
     await this.choCai()
@@ -363,19 +504,14 @@ export class PhienThue {
     }
   }
 
-  /** Doc su kien moi; mat ket noi -> noi lai (moKenh tu thu lai), job tren may thue khong dung. */
+  /** Doc su kien moi; mat ket noi -> noi lai (toi ~10 phut), job tren may thue khong dung. */
   private async docSuKien(viTri: number): Promise<{ noiDung: string; viTri: number }> {
     try {
       return await (this.kenh as Kenh).docTu(`${JOB}/su_kien.jsonl`, viTri)
     } catch (e) {
       this.kiemHuy()
-      this.log('[may thue] mat ket noi, noi lai: ' + String((e as Error)?.message ?? e))
-      this.kenh?.dong()
-      try {
-        this.kenh = await this.o.moKenh(this.host!.host, this.host!.port)
-      } catch {
-        throw new LoiPhien('VAST_MAT_KET_NOI', 'Mất kết nối với máy thuê')
-      }
+      this.log('[may thue] mat ket noi, noi lai: ' + loiChu(e))
+      await this.noiLai()
       return { noiDung: '', viTri }
     }
   }
@@ -410,11 +546,19 @@ export class PhienThue {
     await this.lenh(`echo ${this.gioiHan} > ${D}/gioi_han`)
   }
 
+  /** Tai ket qua ve file tam, so kich thuoc voi file tren may thue roi moi doi ten. */
   private async taiVe(xa: string, local: string, cb: (s: SuKien) => void): Promise<void> {
     this.kiemHuy()
     const tam = local + '.dang_tai'
     try {
+      const kichThuocXa = Number((await this.lenh(`wc -c < '${xa}'`)).trim())
       await (this.kenh as Kenh).layTep(xa, tam, (x, t) => this.suKienThue(cb, 'tai', x, t))
+      const kichThuoc = statSync(tam).size
+      if (!kichThuocXa || kichThuoc !== kichThuocXa)
+        throw new LoiPhien(
+          'LOI_KHONG_RO',
+          `File kết quả tải về không đủ (${kichThuoc}/${kichThuocXa} byte)`
+        )
       this.suKienThue(cb, 'tai', 1, 1)
       renameSync(tam, local)
     } catch (e) {

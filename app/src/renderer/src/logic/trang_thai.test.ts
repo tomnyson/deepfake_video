@@ -219,7 +219,8 @@ describe('GPU thue', () => {
     daTon: 0,
     gioiHan: 5,
     vuotGioiHan: false,
-    thieuTien: false
+    thieuTien: false,
+    dungMayGiu: false
   }
   it('BAO_GIA giu bao gia, HUY_BAO_GIA bo', () => {
     const s = rutGon(TRANG_THAI_DAU, { loai: 'BAO_GIA', baoGia: bg, thamSo: { a: 1 } })

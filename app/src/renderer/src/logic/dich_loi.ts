@@ -52,8 +52,8 @@ const BANG: Record<string, LoiDeHieu> = {
     cachXuLy: 'Mở log để xem chi tiết.'
   },
   VAST_MAT_KET_NOI: {
-    tieuDe: 'Mất kết nối với máy thuê.',
-    cachXuLy: 'Máy sẽ tự trả sau 30 phút.'
+    tieuDe: 'Mất kết nối mạng với vast.ai. App đã trả máy nếu đang thuê.',
+    cachXuLy: 'Kiểm tra mạng rồi thử lại. Nếu app báo còn máy thuê chưa trả, bấm "Trả máy".'
   },
   VUOT_GIOI_HAN_TIEN: {
     tieuDe: 'Lần chạy này vượt giới hạn tiền. Máy đã được trả.',

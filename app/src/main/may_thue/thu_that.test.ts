@@ -24,7 +24,7 @@ describe.skipIf(!KEY || !JOB)('vast.ai that', () => {
     const nhat: string[] = []
     const phien = new PhienThue({
       api,
-      moKenh: (host, port) => KenhSsh.noi({ host, port, khoaRieng: khoa.rieng, thuLai: 60 }),
+      moKenh: (o) => KenhSsh.noi({ ...o, khoaRieng: khoa.rieng }),
       thuMucScript: path.join(REPO, 'may_thue'),
       thuMucEngine: path.join(REPO, 'engine'),
       khoaSsh: khoa,

@@ -155,7 +155,8 @@ describe('chay - GPU thue', () => {
     daTon: 0,
     gioiHan: 5,
     vuotGioiHan: false,
-    thieuTien: false
+    thieuTien: false,
+    dungMayGiu: false
   }
   const vast = (): TrangThai => ({ ...ganMat(), caiDat: { ...CAI_DAT_MAC_DINH, che_do: 'vast' } })
 

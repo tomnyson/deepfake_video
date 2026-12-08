@@ -97,6 +97,60 @@ describe('DieuPhoiVast', () => {
     expect(traMay).toEqual([7])
   })
 
+  it('traMayBoQuen chi tra may vua liet ke', async () => {
+    const { d, traMay } = tao({
+      may: [{ id: 7, trangThai: 'running', giaGio: 0.3, nhan: 'doimat-a' }]
+    })
+    await d.luuKey(KEY)
+    await d.traMayBoQuen(99)
+    expect(traMay).toEqual([])
+    await d.mayBoQuen()
+    await d.traMayBoQuen(99)
+    expect(traMay).toEqual([])
+  })
+
+  it('bao gia roi chay: thue may dau loi -> thu cac may ung vien khac', async () => {
+    const thue: number[] = []
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'dp-job-'))
+    writeFileSync(path.join(dir, 'v.mp4'), 'v')
+    writeFileSync(path.join(dir, 'q.json'), JSON.stringify({ video: { tong_khung: 10, fps: 25 } }))
+    const may = (id: number): Record<string, unknown> => ({
+      id,
+      gpu: 'RTX 4090',
+      giaGio: 0.4,
+      gpuRamMb: 24000,
+      inetUp: 500,
+      inetDown: 500
+    })
+    const d = new DieuPhoiVast({
+      thuMucDuLieu: mkdtempSync(path.join(os.tmpdir(), 'dp-')),
+      thuMucScript: path.join(__dirname, '..', '..', '..', '..', 'may_thue'),
+      thuMucEngine: '/x/engine',
+      maHoa,
+      guiSuKien: () => {},
+      taoApi: () =>
+        ({
+          soDu: async () => 50,
+          timMay: async () => [may(1), may(2), may(3)],
+          thue: async (id: number) => {
+            thue.push(id)
+            throw new LoiVast('VAST_LOI_API', 'no_such_ask')
+          },
+          cacMayDoimat: async () => [],
+          traMay: async () => {}
+        }) as unknown as ApiDieuPhoi
+    })
+    await d.luuKey(KEY)
+    const thamSo = {
+      video: path.join(dir, 'v.mp4'),
+      quet: path.join(dir, 'q.json'),
+      gan: { n1: 'a' }
+    }
+    expect(await d.baoGia(thamSo, 5)).toMatchObject({ ok: true })
+    expect(await d.chay(thamSo, 5, () => {})).toMatchObject({ ok: false, ma: 'VAST_KHONG_CO_MAY' })
+    expect(thue).toEqual([1, 2, 3])
+  })
+
   it('loi API khong lo key', async () => {
     const { d } = tao({ soDu: new LoiVast('VAST_MAT_KET_NOI', 'fetch failed ' + KEY) })
     const r = await d.luuKey(KEY)

@@ -62,6 +62,7 @@ describe('VastApi', () => {
     expect(goi[0].url).toBe('https://v.test/api/v0/bundles/')
     expect(goi[0].body).toMatchObject({
       cuda_max_good: { gte: 12.8 },
+      datacenter: { eq: true },
       external: { eq: false },
       verified: { eq: true },
       rentable: { eq: true },

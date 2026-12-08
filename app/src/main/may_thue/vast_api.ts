@@ -36,6 +36,7 @@ export interface CauThue {
 
 export const BO_LOC_MAY = {
   verified: { eq: true },
+  datacenter: { eq: true },
   rentable: { eq: true },
   external: { eq: false },
   reliability: { gte: 0.98 },

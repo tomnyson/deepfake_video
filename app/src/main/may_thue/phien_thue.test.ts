@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -25,7 +25,12 @@ const may = (id: number, gia = 0.4): MayChao => ({
 class ApiGia implements ApiThue {
   traMayGoi: number[] = []
   thueGoi: number[] = []
+  onstart: string[] = []
   khongLen = new Set<number>()
+  thueLoi = new Map<number, LoiVast>()
+  thueCho: Promise<void> | null = null
+  traMayLoi = false
+  mayCoNhan: MayThue[] = []
   loiGanKhoa = false
   private soMay = 100
   private chao = new Map<number, number>()
@@ -35,8 +40,16 @@ class ApiGia implements ApiThue {
   async timMay(): Promise<MayChao[]> {
     return [may(1), may(2), may(3)]
   }
-  async thue(id: number): Promise<number> {
+  async thue(id: number, cau: { onstart: string; nhan: string }): Promise<number> {
     this.thueGoi.push(id)
+    this.onstart.push(cau.onstart)
+    await this.thueCho
+    const loi = this.thueLoi.get(id)
+    if (loi) {
+      if (loi.ma === 'VAST_MAT_KET_NOI')
+        this.mayCoNhan.push({ id: 900 + id, trangThai: 'loading', giaGio: 0.4, nhan: cau.nhan })
+      throw loi
+    }
     const m = ++this.soMay
     this.chao.set(m, id)
     return m
@@ -55,6 +68,10 @@ class ApiGia implements ApiThue {
   }
   async traMay(id: number): Promise<void> {
     this.traMayGoi.push(id)
+    if (this.traMayLoi) throw new LoiVast('VAST_LOI_API', '500')
+  }
+  async cacMayDoimat(): Promise<MayThue[]> {
+    return this.mayCoNhan
   }
 }
 
@@ -66,17 +83,21 @@ interface Moi {
   thamSo: Record<string, unknown>
   hoi: { daTon: number; conPhut: number; them: number }[]
   kenh: () => Kenh
+  moKenhGoi: { maMay: number }[]
 }
 
-function moi(
-  o: {
-    cai?: 'ok' | 'loi'
-    gioiHan?: number
-    traLoiHoi?: boolean
-    bayGio?: () => number
-    layTepLoi?: boolean
-  } = {}
-): Moi {
+interface TuyChonMoi {
+  cai?: 'ok' | 'loi'
+  gioiHan?: number
+  traLoiHoi?: boolean
+  bayGio?: () => number
+  layTepLoi?: boolean | 'cut'
+  crlf?: boolean
+  boc?: (k: Kenh) => Kenh
+  moKenhLoi?: number[]
+}
+
+function moi(o: TuyChonMoi = {}): Moi {
   const goc = tmp()
   const script = tmp()
   cpSync(path.join(GOC_REPO, 'may_thue'), script, { recursive: true })
@@ -86,6 +107,10 @@ function moi(
       ? 'echo "pip loi gia" >> "$DOIMAT_THU_MUC/cai_dat.log"; echo loi_cai > "$DOIMAT_THU_MUC/trang_thai"\n'
       : 'echo san_sang > "$DOIMAT_THU_MUC/trang_thai"\n'
   )
+  if (o.crlf) {
+    const f = path.join(script, 'onstart.sh')
+    writeFileSync(f, readFileSync(f, 'utf8').replace(/\n/g, '\r\n'))
+  }
   const dir = tmp()
   const video = path.join(dir, 'bà nội.mp4')
   writeFileSync(video, 'video goc')
@@ -101,16 +126,20 @@ function moi(
   const api = new ApiGia()
   const hoi: Moi['hoi'] = []
   let kenhCuoi: Kenh | null = null
+  const moKenhGoi: { maMay: number }[] = []
   const phien = new PhienThue({
     api,
-    moKenh: async () => {
+    moKenh: async ({ maMay }) => {
+      moKenhGoi.push({ maMay })
+      if (o.moKenhLoi?.includes(maMay)) throw new Error('ssh khong noi duoc')
       const k = new KenhCucBo(goc)
-      if (o.layTepLoi)
+      if (o.layTepLoi === true)
         k.layTep = async () => {
           throw new Error('sftp dut')
         }
-      kenhCuoi = k
-      return k
+      if (o.layTepLoi === 'cut') k.layTep = async (_x, local) => writeFileSync(local, '')
+      kenhCuoi = o.boc ? o.boc(k) : k
+      return kenhCuoi
     },
     thuMucScript: script,
     thuMucEngine: path.join(GOC_REPO, 'engine'),
@@ -124,7 +153,7 @@ function moi(
     choMs: 5
   })
   const suKien: SuKien[] = []
-  return { api, phien, goc, suKien, thamSo, hoi, kenh: () => kenhCuoi as Kenh }
+  return { api, phien, goc, suKien, thamSo, hoi, kenh: () => kenhCuoi as Kenh, moKenhGoi }
 }
 
 const baoGiaCua = async (m: Moi): Promise<Awaited<ReturnType<PhienThue['baoGia']>>> =>
@@ -228,12 +257,12 @@ describe('PhienThue', () => {
     expect(m.api.traMayGoi).toHaveLength(1)
   })
 
-  it('gan khoa loi -> tra may', async () => {
+  it('gan khoa loi o moi may -> tra tung may, bao khong co may', async () => {
     const m = moi()
     m.api.loiGanKhoa = true
     const kq = await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
-    expect(kq.ok).toBe(false)
-    expect(m.api.traMayGoi).toHaveLength(1)
+    expect(kq).toMatchObject({ ok: false, ma: 'VAST_KHONG_CO_MAY' })
+    expect(m.api.traMayGoi).toEqual([101, 102, 103])
   })
 
   it('engine loi -> ma cua engine, tra may', async () => {
@@ -295,5 +324,137 @@ describe('PhienThue', () => {
     await m.phien.chay(m.thamSo, await baoGiaCua(m), false, (s) => m.suKien.push(s))
     expect(JSON.stringify(m.suKien)).not.toContain(KEY)
     expect(readFileSync(path.join(m.goc, 'doimat/job/tham_so.json'), 'utf8')).not.toContain(KEY)
+  })
+
+  it('huy khi lenh thue dang cho -> may vua tao van bi tra', async () => {
+    const m = moi()
+    let mo!: () => void
+    m.api.thueCho = new Promise((r) => (mo = r))
+    const cho = m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    await new Promise((r) => setTimeout(r, 20))
+    await m.phien.huy()
+    mo()
+    expect(await cho).toMatchObject({ ok: false, ma: 'DA_HUY' })
+    expect(m.api.traMayGoi).toEqual([101])
+  })
+
+  it('kenh chet (moi thao tac treo) -> huy van tra may ngay', async () => {
+    const treo = (k: Kenh): Kenh => {
+      let dong: (() => void) | null = null
+      const choDong = new Promise<never>((_r, loi) => (dong = () => loi(new Error('dong'))))
+      choDong.catch(() => undefined)
+      let chet = false
+      return {
+        chay: (l) => (chet ? choDong : k.chay(l)),
+        guiTep: k.guiTep.bind(k),
+        guiThuMuc: k.guiThuMuc.bind(k),
+        layTep: k.layTep.bind(k),
+        docTu: async () => {
+          chet = true
+          return choDong
+        },
+        dong: () => dong?.()
+      }
+    }
+    const m = moi({ boc: treo })
+    process.env.DOIMAT_GIA_KIEU = 'cham'
+    const cho = m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    await new Promise((r) => setTimeout(r, 400))
+    const bat = Date.now()
+    await m.phien.huy()
+    expect(m.api.traMayGoi).toHaveLength(1)
+    expect(await cho).toMatchObject({ ok: false, ma: 'DA_HUY' })
+    expect(Date.now() - bat).toBeLessThan(2000)
+  })
+
+  it('thue may dau loi (da bi thue) -> thu may ke tiep', async () => {
+    const m = moi()
+    m.api.thueLoi.set(1, new LoiVast('VAST_LOI_API', 'no_such_ask'))
+    const kq = await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(kq.ok).toBe(true)
+    expect(m.api.thueGoi).toEqual([1, 2])
+  })
+
+  it('lenh thue mat ket noi -> tim may theo nhan va tra', async () => {
+    const m = moi()
+    m.api.thueLoi.set(1, new LoiVast('VAST_MAT_KET_NOI', 'timeout'))
+    const kq = await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(kq.ok).toBe(true)
+    expect(m.api.traMayGoi).toContain(901)
+  })
+
+  it('moKenh nhan ma may (ghim host key theo may)', async () => {
+    const m = moi()
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(m.moKenhGoi).toEqual([{ maMay: 101 }])
+  })
+
+  it('tra may loi -> thu lai nhieu lan, bao false', async () => {
+    const m = moi()
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), true, () => {})
+    m.api.traMayLoi = true
+    expect(await m.phien.traMay()).toBe(false)
+    expect(m.api.traMayGoi.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('dung lai may giu -> noi SSH lai', async () => {
+    const m = moi()
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), true, () => {})
+    const kq = await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(kq.ok).toBe(true)
+    expect(m.moKenhGoi).toHaveLength(2)
+  })
+
+  it('bao gia cho may giu nhung may da het gio -> khong thue moi', async () => {
+    const m = moi()
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), true, () => {})
+    const bg = await baoGiaCua(m)
+    expect(bg.dungMayGiu).toBe(true)
+    await m.phien.traMay()
+    const kq = await m.phien.chay(m.thamSo, bg, false, () => {})
+    expect(kq).toMatchObject({ ok: false, ma: 'THAM_SO_SAI' })
+    expect(m.api.thueGoi).toEqual([1])
+  })
+
+  it('file tai ve sai kich thuoc -> loi, tra may', async () => {
+    const m = moi({ layTepLoi: 'cut' })
+    const kq = await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(kq.ok).toBe(false)
+    expect(existsSync(String(m.thamSo.dau_ra))).toBe(false)
+    expect(m.api.traMayGoi).toHaveLength(1)
+  })
+
+  it('nhip tim: may thue co /doimat/song; script co dau .da_gui', async () => {
+    const m = moi()
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), true, () => {})
+    expect(readFileSync(path.join(m.goc, 'doimat/song'), 'utf8').trim()).toMatch(/^\d+$/)
+    expect(existsSync(path.join(m.goc, 'doimat/app/may_thue/.da_gui'))).toBe(true)
+  })
+
+  it('script CRLF -> onstart gui di khong co \\r', async () => {
+    const m = moi({ crlf: true })
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(m.api.onstart[0]).not.toContain('\r')
+  })
+
+  it('dang giu may sau chay thu -> nhip tim van chay; tra may -> dung', async () => {
+    const m = moi()
+    await m.phien.chay(m.thamSo, await baoGiaCua(m), true, () => {})
+    const song = path.join(m.goc, 'doimat/song')
+    rmSync(song)
+    await new Promise((r) => setTimeout(r, 400))
+    expect(existsSync(song)).toBe(true)
+    await m.phien.traMay()
+    rmSync(song)
+    await new Promise((r) => setTimeout(r, 400))
+    expect(existsSync(song)).toBe(false)
+  })
+
+  it('SSH khong noi duoc may dau -> tra may do, thu may ke tiep', async () => {
+    const m = moi({ moKenhLoi: [101] })
+    const kq = await m.phien.chay(m.thamSo, await baoGiaCua(m), false, () => {})
+    expect(kq.ok).toBe(true)
+    expect(m.api.thueGoi).toEqual([1, 2])
+    expect(m.api.traMayGoi).toEqual([101, 102])
   })
 })

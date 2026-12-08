@@ -7,7 +7,7 @@ import type { Kenh } from './kenh'
 import { KenhCucBo } from './kenh_cuc_bo'
 import { KenhSsh, taoKhoaSsh } from './kenh_ssh'
 import { KhoKey, type MaHoa } from './kho_key'
-import { PhienThue, type ApiThue } from './phien_thue'
+import { type MoKenh, PhienThue, type ApiThue } from './phien_thue'
 import { VastApi } from './vast_api'
 
 export type ApiDieuPhoi = ApiThue & Pick<VastApi, 'cacMayDoimat'>
@@ -24,7 +24,7 @@ export interface MoiTruongVast {
   guiSuKien: (s: unknown) => void
   fileLog?: string
   taoApi?: (key: string) => ApiDieuPhoi
-  moKenh?: (host: string, port: number, khoaRieng: string) => Promise<Kenh>
+  moKenh?: (o: MoKenh, khoaRieng: string) => Promise<Kenh>
 }
 
 /** Bao gia qua 10 phut thi phai xem lai (gia may thay doi) */
@@ -50,15 +50,19 @@ export function thongSoJob(thamSo: Record<string, unknown>): {
   }
 }
 
-function moKenhMacDinh(host: string, port: number, khoaRieng: string): Promise<Kenh> {
+function moKenhMacDinh(o: MoKenh, khoaRieng: string): Promise<Kenh> {
   const cucBo = process.env.DOIMAT_KENH_CUC_BO
   if (cucBo) return Promise.resolve(new KenhCucBo(cucBo))
-  return KenhSsh.noi({ host, port, khoaRieng, thuLai: 60 })
+  return KenhSsh.noi({ ...o, khoaRieng })
 }
 
 export class DieuPhoiVast {
   private readonly kho: KhoKey
   private phien: PhienThue | null = null
+  /** Key cua phien hien tai: doi key thi tao phien moi */
+  private keyPhien: string | null = null
+  /** May bo quen vua liet ke: chi cho tra nhung may nay */
+  private boQuenDaLiet = new Set<number>()
   private dangChay = false
   private choTraLoi: ((dongY: boolean) => void) | null = null
   private henTraMay: ReturnType<typeof setTimeout> | null = null
@@ -131,13 +135,18 @@ export class DieuPhoiVast {
     return this.phien?.daTon() ?? 0
   }
 
+  /** Giu mot phien cho cung key: bao gia luu danh sach may ung vien cho lan chay sau. */
   private phienCho(key: string, gioiHan: number): PhienThue {
-    if (this.phien && (this.phien.dangGiu() || this.dangChay)) return this.phien
+    if (this.phien && (this.keyPhien === key || this.phien.dangGiu() || this.dangChay)) {
+      this.phien.datGioiHan(gioiHan)
+      return this.phien
+    }
     const khoa = taoKhoaSsh(this.m.thuMucDuLieu)
     const moKenh = this.m.moKenh ?? moKenhMacDinh
+    this.keyPhien = key
     this.phien = new PhienThue({
       api: this.api(key),
-      moKenh: (host, port) => moKenh(host, port, khoa.rieng),
+      moKenh: (o) => moKenh(o, khoa.rieng),
       thuMucScript: this.m.thuMucScript,
       thuMucEngine: this.m.thuMucEngine,
       khoaSsh: khoa,
@@ -206,6 +215,7 @@ export class DieuPhoiVast {
       this.choTraLoi?.(false)
       this.choTraLoi = null
       this.baoMayGiu()
+      this.baoTraMayLoi()
     }
   }
 
@@ -223,6 +233,12 @@ export class DieuPhoiVast {
       this.henTraMay = setTimeout(() => void this.traMay(), Math.max(0, giu.den - Date.now()))
   }
 
+  /** Tra may that bai sau nhieu lan: bao renderer de hien may bo quen va nut tra may. */
+  private baoTraMayLoi(): void {
+    const id = this.phien?.layMayTraLoi() ?? null
+    if (id !== null) this.m.guiSuKien({ loai: 'tra_may_loi', id })
+  }
+
   traLoiVuotTien(dongY: boolean): void {
     this.choTraLoi?.(dongY === true)
     this.choTraLoi = null
@@ -238,6 +254,7 @@ export class DieuPhoiVast {
     this.huyHenTraMay()
     await this.phien?.traMay()
     this.m.guiSuKien({ loai: 'may_giu', den: null })
+    this.baoTraMayLoi()
   }
 
   async mayBoQuen(): Promise<{ id: number; gia_gio: number }[]> {
@@ -245,8 +262,9 @@ export class DieuPhoiVast {
     if (!key) return []
     try {
       const cuaMinh = this.phien?.maMay() ?? null
-      const ds = await this.api(key).cacMayDoimat()
-      return ds.filter((m) => m.id !== cuaMinh).map((m) => ({ id: m.id, gia_gio: m.giaGio }))
+      const ds = (await this.api(key).cacMayDoimat()).filter((m) => m.id !== cuaMinh)
+      this.boQuenDaLiet = new Set(ds.map((m) => m.id))
+      return ds.map((m) => ({ id: m.id, gia_gio: m.giaGio }))
     } catch (e) {
       this.ghiLog('[may thue] khong liet ke duoc may: ' + String((e as Error)?.message ?? e))
       return []
@@ -255,8 +273,8 @@ export class DieuPhoiVast {
 
   async traMayBoQuen(id: number): Promise<void> {
     const key = this.kho.doc()
-    if (!key || !Number.isInteger(id) || id <= 0) return
-    if (id === this.phien?.maMay()) return
+    if (!key || !this.boQuenDaLiet.has(id) || id === this.phien?.maMay()) return
     await this.api(key).traMay(id)
+    this.boQuenDaLiet.delete(id)
   }
 }
