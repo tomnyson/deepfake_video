@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cai dat tren may thue (image nvidia/cuda Ubuntu): Python 3.12 qua uv, FaceFusion 3.9.2 + onnxruntime-gpu cuda@12.
 # Engine do app gui len /doimat/app/engine. Ket qua: /doimat/trang_thai = san_sang | loi_cai.
-set -euo pipefail
+set -Eeuo pipefail
 D="${DOIMAT_THU_MUC:-/doimat}"
 exec >> "$D/cai_dat.log" 2>&1
 echo dang_cai > "$D/trang_thai"
