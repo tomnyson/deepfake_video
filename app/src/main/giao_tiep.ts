@@ -34,7 +34,10 @@ export function chuanCaiDat(c: Partial<CaiDat> | null | undefined): CaiDat {
     so_luong: Math.round(kep(v.so_luong, 1, 16, m.so_luong)),
     gpu: typeof v.gpu === 'string' ? v.gpu : m.gpu,
     nguong: kep(v.nguong, 0.3, 0.45, m.nguong),
-    lam_net_mat: v.lam_net_mat === true
+    lam_net_mat: v.lam_net_mat === true,
+    che_do: v.che_do === 'vast' ? 'vast' : 'may_nay',
+    gioi_han_tien: kep(v.gioi_han_tien, 1, 100, m.gioi_han_tien),
+    dong_y_vast: v.dong_y_vast === true
   }
 }
 

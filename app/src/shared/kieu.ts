@@ -57,7 +57,15 @@ export interface CaiDat {
   gpu: string
   nguong: number
   lam_net_mat: boolean
+  /** Noi chay buoc doi mat: may nguoi dung hay GPU thue vast.ai */
+  che_do: CheDo
+  /** Gioi han tien (USD) cho mot lan thue may */
+  gioi_han_tien: number
+  /** Da dong y loi bao quyen rieng tu khi dung GPU thue */
+  dong_y_vast: boolean
 }
+
+export type CheDo = 'may_nay' | 'vast'
 
 export const CAI_DAT_MAC_DINH: CaiDat = {
   dong_y_su_dung: false,
@@ -66,7 +74,10 @@ export const CAI_DAT_MAC_DINH: CaiDat = {
   so_luong: 4,
   gpu: '',
   nguong: 0.38,
-  lam_net_mat: false
+  lam_net_mat: false,
+  che_do: 'may_nay',
+  gioi_han_tien: 5,
+  dong_y_vast: false
 }
 
 export const DAI_CHAY_THU = 10
