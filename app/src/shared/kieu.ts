@@ -116,3 +116,17 @@ export interface MayChao {
   inetUp: number
   inetDown: number
 }
+
+/** Bao gia truoc khi thue may (va truoc khi chay ca video tren may dang giu). */
+export interface BaoGia {
+  may: MayChao
+  /** Uoc tinh cho lan chay nay */
+  phut: number
+  tien: number
+  soDu: number
+  /** Da ton trong lan thue nay (may dang giu sau chay thu) */
+  daTon: number
+  gioiHan: number
+  vuotGioiHan: boolean
+  thieuTien: boolean
+}
