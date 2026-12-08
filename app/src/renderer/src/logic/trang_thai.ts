@@ -1,7 +1,9 @@
 /** Trang thai ca app + reducer thuan (luon tra object moi). */
 import {
   CAI_DAT_MAC_DINH,
+  type BaoGia,
   type CaiDat,
+  type GiaiDoanThue,
   type KetQuaLenh,
   type QuetJson,
   type SuKienTienDo
@@ -41,6 +43,24 @@ export interface TrangThai {
   chayThu?: ChayThu
   ketQua?: { dauRa: string; thu?: ChayThu }
   loi?: LoiHienThi
+  /** GPU thue: bao gia dang cho nguoi dung dong y */
+  choBaoGia?: { baoGia: BaoGia; thamSo: Record<string, unknown>; thu?: ChayThu }
+  giaiDoanThue?: GiaiDoanThue | 'doi'
+  daTon?: number
+  hoiVuotTien?: HoiVuotTien
+  /** Gio (ms) may thue duoc giu toi sau chay thu */
+  mayGiu?: number
+  mayBoQuen: MayBoQuen[]
+}
+
+export interface HoiVuotTien {
+  da_ton: number
+  con_phut: number
+  them: number
+}
+export interface MayBoQuen {
+  id: number
+  gia_gio: number
 }
 
 export const TRANG_THAI_DAU: TrangThai = {
@@ -53,7 +73,8 @@ export const TRANG_THAI_DAU: TrangThai = {
   kiemAnh: {},
   loiThe: {},
   doGiongRieng: {},
-  mauTienDo: []
+  mauTienDo: [],
+  mayBoQuen: []
 }
 
 export type HanhDong =
@@ -77,6 +98,11 @@ export type HanhDong =
   | { loai: 'DONG_LOI' }
   | { loai: 'VE_GAN_MAT' }
   | { loai: 'VE_CHON_VIDEO' }
+  | { loai: 'BAO_GIA'; baoGia: BaoGia; thamSo: Record<string, unknown>; thu?: ChayThu }
+  | { loai: 'HUY_BAO_GIA' }
+  | { loai: 'HOI_VUOT_TIEN'; hoi: HoiVuotTien | null }
+  | { loai: 'MAY_GIU'; den: number | null }
+  | { loai: 'MAY_BO_QUEN'; may: MayBoQuen[] }
 
 const TOI_DA_MAU = 200
 
@@ -193,14 +219,31 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
         tienDo: undefined,
         mauTienDo: [],
         ketQua: undefined,
-        loi: undefined
+        loi: undefined,
+        choBaoGia: undefined,
+        giaiDoanThue: undefined,
+        daTon: undefined,
+        hoiVuotTien: undefined
       }
     case 'TIEN_DO': {
       const e = h.su_kien
+      if (e.buoc === 'may_thue')
+        return { ...s, giaiDoanThue: e.giai_doan, daTon: e.da_ton, tienDo: e }
       if (e.buoc !== 'doi') return { ...s, tienDo: e }
       const mau = { t: h.t, luot: e.luot, so_luot: e.so_luot, xong: e.xong, tong: e.tong }
-      return { ...s, tienDo: e, mauTienDo: [...s.mauTienDo, mau].slice(-TOI_DA_MAU) }
+      const thue = e.da_ton === undefined ? {} : { giaiDoanThue: 'doi' as const, daTon: e.da_ton }
+      return { ...s, ...thue, tienDo: e, mauTienDo: [...s.mauTienDo, mau].slice(-TOI_DA_MAU) }
     }
+    case 'BAO_GIA':
+      return { ...s, choBaoGia: { baoGia: h.baoGia, thamSo: h.thamSo, thu: h.thu } }
+    case 'HUY_BAO_GIA':
+      return { ...s, choBaoGia: undefined }
+    case 'HOI_VUOT_TIEN':
+      return { ...s, hoiVuotTien: h.hoi ?? undefined }
+    case 'MAY_GIU':
+      return { ...s, mayGiu: h.den ?? undefined }
+    case 'MAY_BO_QUEN':
+      return { ...s, mayBoQuen: [...h.may] }
     case 'CHAY_XONG':
       return { ...s, buoc: 'xong', ketQua: { dauRa: h.dauRa, thu: s.chayThu }, tienDo: undefined }
     case 'LOI':
@@ -208,6 +251,7 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
         ...s,
         buoc: veSauLoi(s.buoc),
         tienDo: undefined,
+        hoiVuotTien: undefined,
         loi: h.ma === 'DA_HUY' ? undefined : { ma: h.ma, thong_bao: h.thong_bao, log: h.log }
       }
     case 'DONG_LOI':

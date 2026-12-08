@@ -34,7 +34,37 @@ const BANG: Record<string, LoiDeHieu> = {
   THAM_SO_SAI: { tieuDe: 'Thiết lập không hợp lệ', cachXuLy: 'Xem chi tiết bên dưới.' },
   DA_HUY: { tieuDe: 'Đã hủy', cachXuLy: '' },
   ENGINE_KHONG_CHAY: { tieuDe: 'Không chạy được bộ xử lý', cachXuLy: 'Kiểm tra cài đặt; xem log.' },
-  LOI_KHONG_RO: { tieuDe: 'Có lỗi không mong muốn', cachXuLy: 'Xem log và gửi cho người hỗ trợ.' }
+  LOI_KHONG_RO: { tieuDe: 'Có lỗi không mong muốn', cachXuLy: 'Xem log và gửi cho người hỗ trợ.' },
+  VAST_KEY_SAI: {
+    tieuDe: 'API key vast.ai không đúng.',
+    cachXuLy: 'Kiểm tra lại trong Cài đặt.'
+  },
+  VAST_HET_TIEN: {
+    tieuDe: 'Tài khoản vast.ai không đủ tiền.',
+    cachXuLy: 'Nạp thêm tiền ở trang vast.ai rồi thử lại.'
+  },
+  VAST_KHONG_CO_MAY: {
+    tieuDe: 'Hiện không thuê được máy phù hợp.',
+    cachXuLy: 'Thử lại sau ít phút.'
+  },
+  VAST_CAI_LOI: {
+    tieuDe: 'Cài đặt trên máy thuê bị lỗi. Máy đã được trả.',
+    cachXuLy: 'Mở log để xem chi tiết.'
+  },
+  VAST_MAT_KET_NOI: {
+    tieuDe: 'Mất kết nối với máy thuê.',
+    cachXuLy: 'Máy sẽ tự trả sau 30 phút.'
+  },
+  VUOT_GIOI_HAN_TIEN: {
+    tieuDe: 'Lần chạy này vượt giới hạn tiền. Máy đã được trả.',
+    cachXuLy: 'Tăng giới hạn trong Cài đặt nếu muốn.'
+  },
+  KHONG_LUU_DUOC_KEY: {
+    tieuDe: 'Máy này không lưu được key an toàn.',
+    cachXuLy: 'Key chưa được lưu. Chạy bằng máy này thay vì GPU thuê.'
+  },
+  VAST_LOI_API: { tieuDe: 'vast.ai báo lỗi.', cachXuLy: 'Thử lại sau ít phút; xem log.' },
+  DANG_CHAY: { tieuDe: 'Đang chạy trên máy thuê.', cachXuLy: 'Chờ lần chạy hiện tại xong.' }
 }
 
 export function dichLoi(ma: string): LoiDeHieu {

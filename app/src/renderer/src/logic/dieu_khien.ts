@@ -99,21 +99,47 @@ export async function chay(api: DoiMatApi, gui: Gui, s: TrangThai, tu?: number):
       ? noiDuongDan(await api.thuMucDuAn(s.video), 'thu.mp4') // engine tu them _thu_<tu>s
       : await api.chonNoiLuu(await api.tenKetQua(s.video))
     if (!dauRa) return
-    gui({ loai: 'BAT_DAU_CHAY', thu })
-    const kq = await api.doi(
-      taoThamSoDoi({
-        quetJson: s.quetJson,
-        quet: s.quet,
-        gop: gopCua(s),
-        gan: s.gan,
-        caiDat: s.caiDat,
-        doGiongRieng: s.doGiongRieng,
-        dauRa,
-        thu
-      })
-    )
-    if (kq.ok) gui({ loai: 'CHAY_XONG', dauRa: kq.du_lieu.dau_ra })
-    else gui({ loai: 'LOI', ma: kq.ma, thong_bao: kq.thong_bao, log: kq.log })
+    const thamSo = taoThamSoDoi({
+      quetJson: s.quetJson,
+      quet: s.quet,
+      gop: gopCua(s),
+      gan: s.gan,
+      caiDat: s.caiDat,
+      doGiongRieng: s.doGiongRieng,
+      dauRa,
+      thu
+    })
+    if (s.caiDat.che_do === 'vast') {
+      // GPU thue: bao gia truoc; nguoi dung dong y moi chay (xacNhanBaoGia)
+      const bg = await api.baoGiaVast(thamSo)
+      if (bg.ok) gui({ loai: 'BAO_GIA', baoGia: bg.baoGia, thamSo, thu })
+      else gui({ loai: 'LOI', ma: bg.ma, thong_bao: bg.thong_bao })
+      return
+    }
+    await chayThamSo(api, gui, thamSo, thu)
+  } catch (loi) {
+    gui(loiKhongRo(loi))
+  }
+}
+
+async function chayThamSo(
+  api: DoiMatApi,
+  gui: Gui,
+  thamSo: Record<string, unknown>,
+  thu?: { tu: number; dai: number }
+): Promise<void> {
+  gui({ loai: 'BAT_DAU_CHAY', thu })
+  const kq = await api.doi(thamSo)
+  if (kq.ok) gui({ loai: 'CHAY_XONG', dauRa: kq.du_lieu.dau_ra })
+  else gui({ loai: 'LOI', ma: kq.ma, thong_bao: kq.thong_bao, log: kq.log })
+}
+
+/** Nguoi dung bam "Thue va chay" trong hop bao gia. */
+export async function xacNhanBaoGia(api: DoiMatApi, gui: Gui, s: TrangThai): Promise<void> {
+  const cho = s.choBaoGia
+  if (!cho) return
+  try {
+    await chayThamSo(api, gui, cho.thamSo, cho.thu)
   } catch (loi) {
     gui(loiKhongRo(loi))
   }

@@ -209,3 +209,68 @@ describe('tu gop trong trang thai', () => {
     expect(s.gan).toEqual({ n1: '/b.png' })
   })
 })
+
+describe('GPU thue', () => {
+  const bg = {
+    may: { id: 1, gpu: 'RTX 4090', giaGio: 0.4, gpuRamMb: 24000, inetUp: 500, inetDown: 500 },
+    phut: 11,
+    tien: 0.08,
+    soDu: 12.4,
+    daTon: 0,
+    gioiHan: 5,
+    vuotGioiHan: false,
+    thieuTien: false
+  }
+  it('BAO_GIA giu bao gia, HUY_BAO_GIA bo', () => {
+    const s = rutGon(TRANG_THAI_DAU, { loai: 'BAO_GIA', baoGia: bg, thamSo: { a: 1 } })
+    expect(s.choBaoGia).toEqual({ baoGia: bg, thamSo: { a: 1 }, thu: undefined })
+    expect(rutGon(s, { loai: 'HUY_BAO_GIA' }).choBaoGia).toBeUndefined()
+  })
+  it('BAT_DAU_CHAY bo bao gia, xoa giai doan cu', () => {
+    let s = rutGon(TRANG_THAI_DAU, { loai: 'BAO_GIA', baoGia: bg, thamSo: {} })
+    s = rutGon(s, { loai: 'BAT_DAU_CHAY' })
+    expect(s.choBaoGia).toBeUndefined()
+    expect(s.giaiDoanThue).toBeUndefined()
+  })
+  it('TIEN_DO may_thue -> giai doan + da ton; doi giu da ton', () => {
+    let s = rutGon(TRANG_THAI_DAU, {
+      loai: 'TIEN_DO',
+      t: 1,
+      su_kien: { loai: 'tien_do', buoc: 'may_thue', giai_doan: 'cai', da_ton: 0.03 }
+    })
+    expect(s.giaiDoanThue).toBe('cai')
+    expect(s.daTon).toBe(0.03)
+    s = rutGon(s, {
+      loai: 'TIEN_DO',
+      t: 2,
+      su_kien: {
+        loai: 'tien_do',
+        buoc: 'doi',
+        luot: 1,
+        so_luot: 1,
+        nguoi: 'n1',
+        xong: 1,
+        tong: 9,
+        da_ton: 0.05
+      }
+    })
+    expect(s.giaiDoanThue).toBe('doi')
+    expect(s.daTon).toBe(0.05)
+    expect(s.mauTienDo).toHaveLength(1)
+  })
+  it('HOI_VUOT_TIEN, MAY_GIU, MAY_BO_QUEN', () => {
+    let s = rutGon(TRANG_THAI_DAU, {
+      loai: 'HOI_VUOT_TIEN',
+      hoi: { da_ton: 5, con_phut: 4, them: 0.1 }
+    })
+    expect(s.hoiVuotTien?.them).toBe(0.1)
+    s = rutGon(s, { loai: 'HOI_VUOT_TIEN', hoi: null })
+    expect(s.hoiVuotTien).toBeUndefined()
+    s = rutGon(s, { loai: 'MAY_GIU', den: 123 })
+    expect(s.mayGiu).toBe(123)
+    s = rutGon(s, { loai: 'MAY_GIU', den: null })
+    expect(s.mayGiu).toBeUndefined()
+    s = rutGon(s, { loai: 'MAY_BO_QUEN', may: [{ id: 7, gia_gio: 0.3 }] })
+    expect(s.mayBoQuen).toEqual([{ id: 7, gia_gio: 0.3 }])
+  })
+})

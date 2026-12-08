@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CAI_DAT_MAC_DINH, type DoiMatApi } from '../../../shared/kieu'
 import { quet1ok, quetMau } from './du_lieu_mau'
-import { chay, chiMotLuc, chonAnhCho, quetVideo } from './dieu_khien'
+import { chay, chiMotLuc, chonAnhCho, quetVideo, xacNhanBaoGia } from './dieu_khien'
 import { rutGon, TRANG_THAI_DAU, type HanhDong, type TrangThai } from './trang_thai'
 
 function apiGia(them: Partial<DoiMatApi> = {}): DoiMatApi {
@@ -143,5 +143,58 @@ describe('chiMotLuc: bam dup khong chay hai lan', () => {
     await g().catch(() => undefined)
     await g().catch(() => undefined)
     expect(f).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('chay - GPU thue', () => {
+  const baoGia = {
+    may: { id: 1, gpu: 'RTX 4090', giaGio: 0.4, gpuRamMb: 24000, inetUp: 500, inetDown: 500 },
+    phut: 11,
+    tien: 0.08,
+    soDu: 12.4,
+    daTon: 0,
+    gioiHan: 5,
+    vuotGioiHan: false,
+    thieuTien: false
+  }
+  const vast = (): TrangThai => ({ ...ganMat(), caiDat: { ...CAI_DAT_MAC_DINH, che_do: 'vast' } })
+
+  it('bao gia truoc, chua goi doi', async () => {
+    const api = apiGia({ baoGiaVast: vi.fn(async () => ({ ok: true as const, baoGia })) })
+    const gui: HanhDong[] = []
+    await chay(api, (h) => gui.push(h), vast(), 135)
+    expect(api.doi).not.toHaveBeenCalled()
+    expect(gui).toHaveLength(1)
+    expect(gui[0]).toMatchObject({ loai: 'BAO_GIA', baoGia, thu: { tu: 135, dai: 10 } })
+    const thamSo = (api.baoGiaVast as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    expect(thamSo.thu).toEqual({ tu: 135, dai: 10 })
+  })
+
+  it('xac nhan bao gia -> doi voi dung tham so', async () => {
+    const api = apiGia({ baoGiaVast: vi.fn(async () => ({ ok: true as const, baoGia })) })
+    const gui: HanhDong[] = []
+    let s = vast()
+    await chay(
+      api,
+      (h) => {
+        gui.push(h)
+        s = rutGon(s, h)
+      },
+      s,
+      135
+    )
+    await xacNhanBaoGia(api, (h) => gui.push(h), s)
+    expect((api.doi as ReturnType<typeof vi.fn>).mock.calls[0][0]).toEqual(s.choBaoGia?.thamSo)
+    expect(gui.map((h) => h.loai)).toEqual(['BAO_GIA', 'BAT_DAU_CHAY', 'CHAY_XONG'])
+  })
+
+  it('bao gia loi -> LOI, khong chay', async () => {
+    const api = apiGia({
+      baoGiaVast: vi.fn(async () => ({ ok: false as const, ma: 'VAST_KEY_SAI', thong_bao: 'x' }))
+    })
+    const gui: HanhDong[] = []
+    await chay(api, (h) => gui.push(h), vast())
+    expect(gui.at(-1)).toMatchObject({ loai: 'LOI', ma: 'VAST_KEY_SAI' })
+    expect(api.doi).not.toHaveBeenCalled()
   })
 })

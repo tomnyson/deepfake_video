@@ -1,19 +1,33 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import type { CaiDat, DoiMatApi } from '../../shared/kieu'
-import { chay, chiMotLuc, chonAnhCho, khoiDong, quetLai, quetVideo } from './logic/dieu_khien'
+import {
+  chay,
+  chiMotLuc,
+  chonAnhCho,
+  khoiDong,
+  quetLai,
+  quetVideo,
+  xacNhanBaoGia
+} from './logic/dieu_khien'
 import { rutGon, TRANG_THAI_DAU } from './logic/trang_thai'
 import { DangChay } from './components/DangChay'
 import { GanMat } from './components/GanMat'
 import { KetQua } from './components/KetQua'
 import { ChonVideo, ChuaCai, DangQuet, DongYSuDung, ThongBaoLoi } from './components/ManPhu'
+import { BaoGiaHop } from './components/BaoGiaHop'
+import { CaiDatHop } from './components/CaiDatHop'
+import { HoiVuotTienHop, MayBoQuenBang, MayGiu } from './components/MayThue'
 
 const api = window.doimat
 // Bam dup: khong mo hai hop thoai, khong xep hai lan chay
 const khoa = {
   chonVideo: chiMotLuc(() => api.chonVideo()),
   chay: chiMotLuc(chay),
-  quetLai: chiMotLuc(quetLai)
+  quetLai: chiMotLuc(quetLai),
+  xacNhanBaoGia: chiMotLuc(xacNhanBaoGia)
 }
+/** Kiem tra may thue bi bo quen (lan truoc app bi tat ngang) moi 10 phut */
+const CHU_KY_MAY_BO_QUEN_MS = 600_000
 const chonAnhMotLuc = chiMotLuc(() => api.chonAnh())
 const apiChonAnh: DoiMatApi = {
   ...api,
@@ -23,13 +37,40 @@ const BUOC = ['Chọn video', 'Quét', 'Gán mặt', 'Chạy']
 
 function App(): React.JSX.Element {
   const [s, gui] = useReducer(rutGon, TRANG_THAI_DAU)
+  const [moCaiDat, setMoCaiDat] = useState(false)
 
   useEffect(() => {
     void khoiDong(api, gui)
     return api.khiCoSuKien((e) => {
       if (e.loai === 'tien_do') gui({ loai: 'TIEN_DO', su_kien: e, t: performance.now() / 1000 })
+      else if (e.loai === 'hoi_vuot_tien')
+        gui({
+          loai: 'HOI_VUOT_TIEN',
+          hoi: { da_ton: e.da_ton, con_phut: e.con_phut, them: e.them }
+        })
+      else if (e.loai === 'may_giu') gui({ loai: 'MAY_GIU', den: e.den })
     })
   }, [])
+
+  useEffect(() => {
+    const kiem = (): void =>
+      void api
+        .mayBoQuen()
+        .then((may) => gui({ loai: 'MAY_BO_QUEN', may }))
+        .catch(() => undefined)
+    kiem()
+    const h = setInterval(kiem, CHU_KY_MAY_BO_QUEN_MS)
+    return () => clearInterval(h)
+  }, [])
+
+  const traMayBoQuen = async (id: number): Promise<void> => {
+    await api.traMayBoQuen(id)
+    gui({ loai: 'MAY_BO_QUEN', may: s.mayBoQuen.filter((m) => m.id !== id) })
+  }
+  const traLoiVuotTien = (chayTiep: boolean): void => {
+    gui({ loai: 'HOI_VUOT_TIEN', hoi: null })
+    void api.traLoiVuotTien(chayTiep)
+  }
 
   const doiCaiDat = (thay: Partial<CaiDat>): void => {
     gui({ loai: 'DOI_CAI_DAT', thay })
@@ -53,7 +94,7 @@ function App(): React.JSX.Element {
 
   return (
     <div className="app">
-      <header>
+      <header className="thanh-tren">
         <ol className="cac-buoc">
           {BUOC.map((b, i) => (
             <li key={b} className={i === soBuoc ? 'hien-tai' : i < soBuoc ? 'xong' : ''}>
@@ -61,8 +102,17 @@ function App(): React.JSX.Element {
             </li>
           ))}
         </ol>
+        <span className="mo che-do">
+          {s.caiDat.che_do === 'vast' ? 'Đang dùng: GPU thuê vast.ai' : ''}
+        </span>
+        <button className="nho" data-testid="mo-cai-dat" onClick={() => setMoCaiDat(true)}>
+          ⚙ Cài đặt
+        </button>
       </header>
       <main>
+        {s.mayBoQuen.length > 0 && (
+          <MayBoQuenBang may={s.mayBoQuen} onTra={(id) => void traMayBoQuen(id)} />
+        )}
         {s.loi && s.buoc !== 'chua_cai' && (
           <ThongBaoLoi loi={s.loi} onDong={() => gui({ loai: 'DONG_LOI' })} onMoLog={moLog} />
         )}
@@ -95,6 +145,9 @@ function App(): React.JSX.Element {
           />
         )}
         {s.buoc === 'dang_chay' && <DangChay s={s} onHuy={huy} />}
+        {s.buoc === 'xong' && s.mayGiu !== undefined && (
+          <MayGiu den={s.mayGiu} onTra={() => void api.traMayThue()} />
+        )}
         {s.buoc === 'xong' && (
           <KetQua
             s={s}
@@ -105,6 +158,22 @@ function App(): React.JSX.Element {
           />
         )}
       </main>
+      {moCaiDat && (
+        <CaiDatHop
+          caiDat={s.caiDat}
+          api={api}
+          onDoiCaiDat={doiCaiDat}
+          onDong={() => setMoCaiDat(false)}
+        />
+      )}
+      {s.choBaoGia && (
+        <BaoGiaHop
+          baoGia={s.choBaoGia.baoGia}
+          onThue={() => void khoa.xacNhanBaoGia(api, gui, s)}
+          onHuy={() => gui({ loai: 'HUY_BAO_GIA' })}
+        />
+      )}
+      {s.hoiVuotTien && <HoiVuotTienHop hoi={s.hoiVuotTien} onTraLoi={traLoiVuotTien} />}
       {s.buoc !== 'kiem_tra' && s.buoc !== 'chua_cai' && !s.caiDat.dong_y_su_dung && (
         <DongYSuDung onDongY={() => doiCaiDat({ dong_y_su_dung: true })} />
       )}
