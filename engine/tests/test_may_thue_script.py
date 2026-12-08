@@ -239,3 +239,30 @@ def test_mat_lien_lac_nhung_job_dang_chay_thi_giu(tmp_path):
 		assert not _gac(tmp_path, env)
 	finally:
 		p.kill()
+
+
+def _apt_ghi(tmp: Path) -> Path:
+	apt = tmp / 'bin' / 'apt-get'
+	apt.write_text('#!/usr/bin/env bash\necho "$@" >> "%s"\nexit 1\n' % (tmp / 'apt.log'))
+	apt.chmod(0o755)
+	return tmp / 'apt.log'
+
+
+def test_cai_dat_cho_onstart_cai_curl_xong_moi_dung_apt(tmp_path):
+	"""onstart va cai_dat cung dung apt luc may moi len: tranh khoa dpkg."""
+	env = { **_moi_truong(tmp_path), 'DOIMAT_CHO_CURL': '30' }
+	log = _apt_ghi(tmp_path)
+	p = subprocess.Popen([ 'bash', str(GOC / 'cai_dat.sh') ], env = env)
+	try:
+		time.sleep(1.0)
+		assert not log.exists()
+		_ghi(tmp_path, 'curl_xong', 1)
+		assert _cho(lambda: log.exists(), 5.0)
+	finally:
+		p.kill()
+
+
+def test_onstart_danh_dau_curl_xong(tmp_path):
+	env = { **_moi_truong(tmp_path), 'DOIMAT_CHO_SCRIPT': '60' }
+	subprocess.run([ 'bash', '-c', (GOC / 'onstart.sh').read_text() ], env = env, check = True, timeout = 20)
+	assert _cho(lambda: (tmp_path / 'doimat' / 'curl_xong').exists())

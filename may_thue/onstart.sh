@@ -27,6 +27,7 @@ tra_may() {
   done
 }
 cai_curl
+touch "$D/curl_xong"
 while [ ! -f "$D/app/may_thue/.da_gui" ]; do
   if [ $(( $(date +%s) - T0 )) -ge "$CHO" ]; then tra_may "khong nhan duoc script tu app"; fi
   sleep 5

@@ -11,6 +11,8 @@ if [ -x "$D/venv/bin/python" ] && grep -q san_sang "$D/da_cai" 2>/dev/null; then
   echo san_sang > "$D/trang_thai"; exit 0
 fi
 
+# onstart dang cai curl bang apt luc may moi len: cho dau curl_xong de khong tranh khoa dpkg
+for _ in $(seq "${DOIMAT_CHO_CURL:-300}"); do [ -f "$D/curl_xong" ] && break; sleep 1; done
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q --no-install-recommends git ffmpeg curl ca-certificates
