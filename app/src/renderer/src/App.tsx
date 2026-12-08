@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react'
-import type { CaiDat } from '../../shared/kieu'
-import { chay, chonAnhCho, khoiDong, quetLai, quetVideo } from './logic/dieu_khien'
+import type { CaiDat, DoiMatApi } from '../../shared/kieu'
+import { chay, chiMotLuc, chonAnhCho, khoiDong, quetLai, quetVideo } from './logic/dieu_khien'
 import { rutGon, TRANG_THAI_DAU } from './logic/trang_thai'
 import { DangChay } from './components/DangChay'
 import { GanMat } from './components/GanMat'
@@ -8,6 +8,17 @@ import { KetQua } from './components/KetQua'
 import { ChonVideo, ChuaCai, DangQuet, DongYSuDung, ThongBaoLoi } from './components/ManPhu'
 
 const api = window.doimat
+// Bam dup: khong mo hai hop thoai, khong xep hai lan chay
+const khoa = {
+  chonVideo: chiMotLuc(() => api.chonVideo()),
+  chay: chiMotLuc(chay),
+  quetLai: chiMotLuc(quetLai)
+}
+const chonAnhMotLuc = chiMotLuc(() => api.chonAnh())
+const apiChonAnh: DoiMatApi = {
+  ...api,
+  chonAnh: async () => (await chonAnhMotLuc()) ?? null
+}
 const BUOC = ['Chọn video', 'Quét', 'Gán mặt', 'Chạy']
 
 function App(): React.JSX.Element {
@@ -61,7 +72,7 @@ function App(): React.JSX.Element {
         )}
         {s.buoc === 'chon_video' && (
           <ChonVideo
-            onChon={async () => chonVideo(await api.chonVideo())}
+            onChon={async () => chonVideo((await khoa.chonVideo()) ?? null)}
             onTha={async (f) => {
               const p = api.duongDanCuaTep(f)
               if (!p) return
@@ -76,11 +87,11 @@ function App(): React.JSX.Element {
             s={s}
             gui={gui}
             urlTep={api.urlTep}
-            onChonAnh={(id) => void chonAnhCho(api, gui, id, s.caiDat.gpu)}
+            onChonAnh={(id) => void chonAnhCho(apiChonAnh, gui, id, s.caiDat.gpu)}
             onDoiCaiDat={doiCaiDat}
-            onQuetLai={() => void quetLai(api, gui, s)}
-            onChayThu={(tu) => void chay(api, gui, s, tu)}
-            onChayCa={() => void chay(api, gui, s)}
+            onQuetLai={() => void khoa.quetLai(api, gui, s)}
+            onChayThu={(tu) => void khoa.chay(api, gui, s, tu)}
+            onChayCa={() => void khoa.chay(api, gui, s)}
           />
         )}
         {s.buoc === 'dang_chay' && <DangChay s={s} onHuy={huy} />}

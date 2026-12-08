@@ -66,8 +66,12 @@ export function dangKyGiaoTiep(m: MoiTruongGiaoTiep): void {
 
   ipcMain.handle('doimat:kiemTra', () => hangDoi.chay('kiem_tra', {}, guiSuKien))
 
-  ipcMain.handle('doimat:chonVideo', async () => {
-    const r = await dialog.showOpenDialog({
+  // Hop thoai gan vao cua so: tren Windows thanh modal, khong bam duoc lan hai phia sau
+  const cuaSoCua = (e: Electron.IpcMainInvokeEvent): BrowserWindow =>
+    BrowserWindow.fromWebContents(e.sender) ?? (m.cuaSo() as BrowserWindow)
+
+  ipcMain.handle('doimat:chonVideo', async (e) => {
+    const r = await dialog.showOpenDialog(cuaSoCua(e), {
       properties: ['openFile'],
       filters: [{ name: 'Video', extensions: DUOI_VIDEO }]
     })
@@ -76,8 +80,8 @@ export function dangKyGiaoTiep(m: MoiTruongGiaoTiep): void {
     return r.filePaths[0]
   })
 
-  ipcMain.handle('doimat:chonAnh', async () => {
-    const r = await dialog.showOpenDialog({
+  ipcMain.handle('doimat:chonAnh', async (e) => {
+    const r = await dialog.showOpenDialog(cuaSoCua(e), {
       properties: ['openFile'],
       filters: [{ name: 'Ảnh', extensions: DUOI_ANH }]
     })
@@ -86,8 +90,8 @@ export function dangKyGiaoTiep(m: MoiTruongGiaoTiep): void {
     return r.filePaths[0]
   })
 
-  ipcMain.handle('doimat:chonNoiLuu', async (_e, macDinh: string) => {
-    const r = await dialog.showSaveDialog({
+  ipcMain.handle('doimat:chonNoiLuu', async (e, macDinh: string) => {
+    const r = await dialog.showSaveDialog(cuaSoCua(e), {
       defaultPath: String(macDinh),
       filters: [{ name: 'Video MP4', extensions: ['mp4'] }]
     })

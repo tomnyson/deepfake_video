@@ -65,6 +65,18 @@ describe('rutGon', () => {
     expect(s.gan).toEqual({ n1: '/a.png' })
     expect(coTheChay(s)).toBe(true)
   })
+  it('chon anh cho the vua bi gop (hop thoai dang mo) -> anh ve the dau nhom', () => {
+    let s = rutGon(ganMat(), { loai: 'GOP', a: 'n4', b: 'n1' })
+    s = rutGon(s, { loai: 'CHON_ANH', id: 'n4', anh: '/a.png' })
+    expect(s.gan).toEqual({ n1: '/a.png' })
+    s = rutGon(s, {
+      loai: 'KIEM_ANH_XONG',
+      id: 'n4',
+      anh: '/a.png',
+      ket: { ma: 'NHIEU_MAT_NGUON', thong_bao: 'x' }
+    })
+    expect(Object.keys(s.loiThe)).toEqual(['n1'])
+  })
   it('canh bao goi y chua gop tren the co anh', () => {
     let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
     expect(canhBaoTruocKhiChay(s)).toEqual([

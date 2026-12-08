@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CAI_DAT_MAC_DINH, type DoiMatApi } from '../../../shared/kieu'
 import { quetMau } from './du_lieu_mau'
-import { chay, quetVideo } from './dieu_khien'
+import { chay, chiMotLuc, chonAnhCho, quetVideo } from './dieu_khien'
 import { rutGon, TRANG_THAI_DAU, type HanhDong, type TrangThai } from './trang_thai'
 
 function apiGia(them: Partial<DoiMatApi> = {}): DoiMatApi {
@@ -76,5 +76,64 @@ describe('quetVideo', () => {
     await quetVideo(api, (h) => gui.push(h), '/v/a.mp4', CAI_DAT_MAC_DINH)
     expect(api.quet).toHaveBeenCalledWith('/v/a.mp4', { nguong: 0.38, gpu: undefined })
     expect(gui.map((h) => h.loai)).toEqual(['CHON_VIDEO', 'QUET_XONG'])
+  })
+})
+
+describe('IPC bi tu choi: khong bao gio ket o trang thai dang chay', () => {
+  const thu = async (f: (gui: (h: HanhDong) => void) => Promise<void>): Promise<HanhDong[]> => {
+    const nhan: HanhDong[] = []
+    await f((h) => nhan.push(h))
+    return nhan
+  }
+
+  it('quet nem (video bi xoa/doi ten) -> LOI', async () => {
+    const api = apiGia({ quet: vi.fn(async () => Promise.reject(new Error('ENOENT: stat'))) })
+    const nhan = await thu((g) => quetVideo(api, g, '/v/a.mp4', CAI_DAT_MAC_DINH))
+    expect(nhan.at(-1)).toMatchObject({ loai: 'LOI', ma: 'LOI_KHONG_RO' })
+  })
+
+  it('doi nem (het dia) -> LOI sau BAT_DAU_CHAY', async () => {
+    const api = apiGia({ doi: vi.fn(async () => Promise.reject(new Error('ENOSPC'))) })
+    const nhan = await thu((g) => chay(api, g, ganMat()))
+    expect(nhan.map((h) => h.loai)).toEqual(['BAT_DAU_CHAY', 'LOI'])
+  })
+
+  it('thuMucDuAn nem khi chay thu -> LOI', async () => {
+    const api = apiGia({ thuMucDuAn: vi.fn(async () => Promise.reject(new Error('ENOENT'))) })
+    const nhan = await thu((g) => chay(api, g, ganMat(), 5))
+    expect(nhan.at(-1)).toMatchObject({ loai: 'LOI' })
+  })
+
+  it('kiemAnh nem -> KIEM_ANH_XONG co loi (the khong ket "dang kiem tra")', async () => {
+    const api = apiGia({
+      chonAnh: vi.fn(async () => '/a/me.jpg'),
+      kiemAnh: vi.fn(async () => Promise.reject(new Error('x')))
+    } as Partial<DoiMatApi>)
+    const nhan = await thu((g) => chonAnhCho(api, g, 'n1', ''))
+    expect(nhan.at(-1)).toMatchObject({ loai: 'KIEM_ANH_XONG', id: 'n1', anh: '/a/me.jpg' })
+    expect((nhan.at(-1) as { ket: unknown }).ket).not.toBe('ok')
+  })
+})
+
+describe('chiMotLuc: bam dup khong chay hai lan', () => {
+  it('lan goi thu hai trong khi lan dau chua xong bi bo qua', async () => {
+    let mo: () => void = () => undefined
+    const f = vi.fn(() => new Promise<void>((r) => (mo = r)))
+    const g = chiMotLuc(f)
+    const a = g()
+    void g()
+    expect(f).toHaveBeenCalledTimes(1)
+    mo()
+    await a
+    void g()
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+
+  it('lan dau nem van mo khoa', async () => {
+    const f = vi.fn(async () => Promise.reject(new Error('x')))
+    const g = chiMotLuc(f)
+    await g().catch(() => undefined)
+    await g().catch(() => undefined)
+    expect(f).toHaveBeenCalledTimes(2)
   })
 })

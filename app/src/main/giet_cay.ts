@@ -11,7 +11,7 @@ export function gietCay(pid: number, platform: NodeJS.Platform = process.platfor
   }
   try {
     process.kill(-pid, 'SIGKILL') // engine duoc spawn detached -> la truong nhom tien trinh
-  } catch (loi) {
-    if ((loi as NodeJS.ErrnoException).code !== 'ESRCH') throw loi
+  } catch {
+    // ESRCH: nhom da chet; EPERM...: khong lam gi duoc them, khong duoc lam sap main process
   }
 }

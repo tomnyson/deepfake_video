@@ -64,13 +64,24 @@ export class HangDoiEngine {
     khiCoSuKien: (s: SuKien) => void
   ): Promise<KetQuaLenh> {
     const { thuMucTam, thuMucLog, cwd } = this.cauHinh
-    mkdirSync(thuMucTam, { recursive: true })
-    mkdirSync(thuMucLog, { recursive: true })
     const ten = `${lenh}-${new Date().toISOString().replace(/[:.]/g, '-')}-${++dem}`
     const fileThamSo = path.join(thuMucTam, `${ten}.json`)
     const fileLog = path.join(thuMucLog, `${ten}.log`)
-    writeFileSync(fileThamSo, JSON.stringify(thamSo), 'utf8')
+    try {
+      mkdirSync(thuMucTam, { recursive: true })
+      mkdirSync(thuMucLog, { recursive: true })
+      writeFileSync(fileThamSo, JSON.stringify(thamSo), 'utf8')
+    } catch (loi) {
+      // het dia / khong co quyen ghi: bao loi, khong de UI treo o "dang chay"
+      return Promise.resolve({
+        ok: false,
+        ma: 'ENGINE_KHONG_CHAY',
+        thong_bao: `Không ghi được dữ liệu tạm (${(loi as Error).message})`,
+        log: ''
+      })
+    }
     const log = createWriteStream(fileLog, { flags: 'a' })
+    log.on('error', () => undefined) // loi ghi log khong duoc lam sap main process
 
     return new Promise<KetQuaLenh>((xong) => {
       let ketQua: KetQuaLenh | null = null
@@ -122,6 +133,9 @@ export class HangDoiEngine {
         tach.day(giaiMa.end()).forEach(xuLyDong)
         tach.ket().forEach(xuLyDong)
         if (dang.hen) clearTimeout(dang.hen)
+        // Huy xong: don ca nhom (POSIX) phong khi chau (ffmpeg) con song sau khi engine thoat
+        if (dang.daHuy && this.platform() !== 'win32' && con.pid !== undefined)
+          gietCay(con.pid, this.platform())
         if (this.dang === dang) this.dang = null
         log.end()
         if (ketQua) return xong(ketQua)

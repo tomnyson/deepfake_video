@@ -1,6 +1,6 @@
 /** Dung tham so cho lenh doi cua engine, va gio bat dau mac dinh cua chay thu. */
 import { DAI_CHAY_THU, type CaiDat, type QuetJson } from '../../../shared/kieu'
-import type { Gan, Gop } from './gop_the'
+import { dauCua, type Gan, type Gop } from './gop_the'
 
 export interface DauVaoJob {
   quetJson: string
@@ -14,15 +14,19 @@ export interface DauVaoJob {
 }
 
 export function taoThamSoDoi(o: DauVaoJob): Record<string, unknown> {
+  // engine tra THAM_SO_SAI neu nhan id da bi gop: luon dung id dau nhom
+  const gan = Object.fromEntries(Object.entries(o.gan).map(([id, a]) => [dauCua(o.gop, id), a]))
   const t: Record<string, unknown> = {
     quet: o.quetJson,
     video: o.quet.video.duong_dan,
     dau_ra: o.dauRa,
-    gan: { ...o.gan },
+    gan,
     gop: o.gop.filter((n) => n.length >= 2),
     do_giong: o.caiDat.do_giong,
     do_giong_rieng: Object.fromEntries(
-      Object.entries(o.doGiongRieng).filter(([id]) => id in o.gan)
+      Object.entries(o.doGiongRieng)
+        .map(([id, v]) => [dauCua(o.gop, id), v] as const)
+        .filter(([id]) => id in gan)
     ),
     chat_luong: o.caiDat.chat_luong,
     so_luong: o.caiDat.so_luong,

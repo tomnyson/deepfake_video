@@ -86,6 +86,28 @@ describe('HangDoiEngine', () => {
     expect(h.dangChay()).toBe(false)
   })
 
+  it.skipIf(process.platform === 'win32')(
+    'huy: engine thoat ngay van giet chau con song (ffmpeg cua FaceFusion)',
+    async () => {
+      const h = taoHangDoi()
+      const filePid = path.join(mkdtempSync(path.join(os.tmpdir(), 'pid-')), 'pid')
+      const kq = await h.chay('doi', { hanh_vi: 'huy_de_chau', file_pid: filePid }, (s) => {
+        if (s.loai === 'tien_do') h.huy()
+      })
+      expect(kq).toMatchObject({ ok: false, ma: 'DA_HUY' })
+      const pid = Number(readFileSync(filePid, 'utf8'))
+      await new Promise((r) => setTimeout(r, 200))
+      expect(() => process.kill(pid, 0)).toThrow()
+    }
+  )
+
+  it('khong ghi duoc thu muc tam: tra loi de hieu, khong nem', async () => {
+    const h = taoHangDoi({ thuMucTam: '/dev/null/khong_tao_duoc' })
+    const kq = await h.chay('quet', { hanh_vi: 'ket_qua' }, () => undefined)
+    expect(kq).toMatchObject({ ok: false, ma: 'ENGINE_KHONG_CHAY' })
+    expect(h.dangChay()).toBe(false)
+  })
+
   it('huy cung: engine bo qua stdin -> giet ca cay sau thoi han', async () => {
     const h = taoHangDoi({ thoiHanHuyMs: 500 })
     const filePid = path.join(mkdtempSync(path.join(os.tmpdir(), 'pid-')), 'pid')

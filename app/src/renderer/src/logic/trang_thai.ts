@@ -6,7 +6,7 @@ import {
   type QuetJson,
   type SuKienTienDo
 } from '../../../shared/kieu'
-import { boGop, cacThe, gopThe, goiYChoThe, tenThe, type Gan, type Gop } from './gop_the'
+import { boGop, cacThe, dauCua, gopThe, goiYChoThe, tenThe, type Gan, type Gop } from './gop_the'
 import type { MauTienDo } from './uoc_tinh'
 
 export type Buoc =
@@ -137,13 +137,15 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
       const r = boGop(s.gop, s.gan, h.dau)
       return { ...s, gop: r.gop, gan: r.gan }
     }
-    case 'CHON_ANH':
+    case 'CHON_ANH': {
+      const id = dauCua(s.gop, h.id) // the co the vua bi gop khi hop thoai chon anh dang mo
       return {
         ...s,
-        gan: { ...s.gan, [h.id]: h.anh },
+        gan: { ...s.gan, [id]: h.anh },
         kiemAnh: boKhoa(s.kiemAnh, h.anh),
-        loiThe: boKhoa(s.loiThe, h.id)
+        loiThe: boKhoa(s.loiThe, id)
       }
+    }
     case 'KIEM_ANH_XONG': {
       const kiemAnh = { ...s.kiemAnh, [h.anh]: h.ket }
       if (h.ket === 'ok') return { ...s, kiemAnh }
@@ -153,7 +155,7 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
         ...s,
         kiemAnh,
         gan: Object.fromEntries(Object.entries(s.gan).filter(([, a]) => a !== h.anh)),
-        loiThe: { ...s.loiThe, [h.id]: h.ket }
+        loiThe: { ...s.loiThe, [dauCua(s.gop, h.id)]: h.ket }
       }
     }
     case 'BO_ANH':

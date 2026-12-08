@@ -53,6 +53,18 @@ switch (thamSo.hanh_vi) {
     })
     await ngu(60000)
     break
+  case 'huy_de_chau': {
+    // engine thoat dung DA_HUY nhung chau (ffmpeg) con song trong nhom tien trinh
+    const con = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' })
+    writeFileSync(thamSo.file_pid, String(con.pid))
+    ra({ loai: 'tien_do', buoc: 'lam_nong' })
+    process.stdin.on('data', () => {
+      ra({ loai: 'loi', ma: 'DA_HUY', thong_bao: 'Da huy' })
+      process.exit(1)
+    })
+    await ngu(60000)
+    break
+  }
   case 'bo_qua_huy': {
     const con = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' })
     writeFileSync(thamSo.file_pid, String(con.pid))

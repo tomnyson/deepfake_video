@@ -27,6 +27,16 @@ describe('taoThamSoDoi', () => {
       lam_net_mat: false
     })
   })
+  it('khoa gan cua the da bi gop doi sang dau nhom (khong gui id chet cho engine)', () => {
+    const t = taoThamSoDoi({
+      ...co,
+      gop: [['n1', 'n4']],
+      gan: { n4: '/a.png' },
+      doGiongRieng: { n4: 0.3 }
+    })
+    expect(t.gan).toEqual({ n1: '/a.png' })
+    expect(t.do_giong_rieng).toEqual({ n1: 0.3 })
+  })
   it('co gpu va chay thu', () => {
     const t = taoThamSoDoi({
       ...co,

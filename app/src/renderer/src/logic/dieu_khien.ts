@@ -19,17 +19,40 @@ export async function khoiDong(api: DoiMatApi, gui: Gui): Promise<void> {
   gui({ loai: 'KIEM_TRA_XONG', ket: await api.kiemTra() })
 }
 
+const loiKhongRo = (loi: unknown, log?: string): HanhDong => ({
+  loai: 'LOI',
+  ma: 'LOI_KHONG_RO',
+  thong_bao: loi instanceof Error ? loi.message : String(loi),
+  log
+})
+
+/** Bam dup: lan goi thu hai khi lan dau chua xong tra ve undefined, khong chay. */
+export function chiMotLuc<A extends unknown[], T>(
+  f: (...a: A) => Promise<T>
+): (...a: A) => Promise<T | undefined> {
+  let ban = false
+  return async (...a: A) => {
+    if (ban) return undefined
+    ban = true
+    try {
+      return await f(...a)
+    } finally {
+      ban = false
+    }
+  }
+}
+
 async function quet(api: DoiMatApi, gui: Gui, video: string, caiDat: CaiDat): Promise<void> {
-  const kq = await api.quet(video, { nguong: caiDat.nguong, gpu: caiDat.gpu || undefined })
-  if (!kq.ok) return gui({ loai: 'LOI', ma: kq.ma, thong_bao: kq.thong_bao, log: kq.log })
   try {
+    const kq = await api.quet(video, { nguong: caiDat.nguong, gpu: caiDat.gpu || undefined })
+    if (!kq.ok) return gui({ loai: 'LOI', ma: kq.ma, thong_bao: kq.thong_bao, log: kq.log })
     gui({
       loai: 'QUET_XONG',
       quetJson: kq.du_lieu.quet_json,
       quet: await api.docQuet(kq.du_lieu.quet_json)
     })
   } catch (loi) {
-    gui({ loai: 'LOI', ma: 'LOI_KHONG_RO', thong_bao: String(loi), log: kq.log })
+    gui(loiKhongRo(loi))
   }
 }
 
@@ -53,36 +76,45 @@ export async function chonAnhCho(api: DoiMatApi, gui: Gui, id: string, gpu: stri
   const anh = await api.chonAnh()
   if (!anh) return
   gui({ loai: 'CHON_ANH', id, anh })
-  const kq = await api.kiemAnh(anh, gpu || undefined)
-  gui({
-    loai: 'KIEM_ANH_XONG',
-    id,
-    anh,
-    ket: kq.ok ? 'ok' : { ma: kq.ma, thong_bao: kq.thong_bao }
-  })
+  try {
+    const kq = await api.kiemAnh(anh, gpu || undefined)
+    gui({
+      loai: 'KIEM_ANH_XONG',
+      id,
+      anh,
+      ket: kq.ok ? 'ok' : { ma: kq.ma, thong_bao: kq.thong_bao }
+    })
+  } catch (loi) {
+    const thong_bao = loi instanceof Error ? loi.message : String(loi)
+    gui({ loai: 'KIEM_ANH_XONG', id, anh, ket: { ma: 'LOI_KHONG_RO', thong_bao } })
+  }
 }
 
 /** tu = giay bat dau chay thu; khong co = chay ca video (hoi noi luu). */
 export async function chay(api: DoiMatApi, gui: Gui, s: TrangThai, tu?: number): Promise<void> {
   if (!s.video || !s.quet || !s.quetJson) return
   const thu = tu === undefined ? undefined : { tu, dai: DAI_CHAY_THU }
-  const dauRa = thu
-    ? noiDuongDan(await api.thuMucDuAn(s.video), 'thu.mp4') // engine tu them _thu_<tu>s
-    : await api.chonNoiLuu(await api.tenKetQua(s.video))
-  if (!dauRa) return
-  gui({ loai: 'BAT_DAU_CHAY', thu })
-  const kq = await api.doi(
-    taoThamSoDoi({
-      quetJson: s.quetJson,
-      quet: s.quet,
-      gop: s.gop,
-      gan: s.gan,
-      caiDat: s.caiDat,
-      doGiongRieng: s.doGiongRieng,
-      dauRa,
-      thu
-    })
-  )
-  if (kq.ok) gui({ loai: 'CHAY_XONG', dauRa: kq.du_lieu.dau_ra })
-  else gui({ loai: 'LOI', ma: kq.ma, thong_bao: kq.thong_bao, log: kq.log })
+  try {
+    const dauRa = thu
+      ? noiDuongDan(await api.thuMucDuAn(s.video), 'thu.mp4') // engine tu them _thu_<tu>s
+      : await api.chonNoiLuu(await api.tenKetQua(s.video))
+    if (!dauRa) return
+    gui({ loai: 'BAT_DAU_CHAY', thu })
+    const kq = await api.doi(
+      taoThamSoDoi({
+        quetJson: s.quetJson,
+        quet: s.quet,
+        gop: s.gop,
+        gan: s.gan,
+        caiDat: s.caiDat,
+        doGiongRieng: s.doGiongRieng,
+        dauRa,
+        thu
+      })
+    )
+    if (kq.ok) gui({ loai: 'CHAY_XONG', dauRa: kq.du_lieu.dau_ra })
+    else gui({ loai: 'LOI', ma: kq.ma, thong_bao: kq.thong_bao, log: kq.log })
+  } catch (loi) {
+    gui(loiKhongRo(loi))
+  }
 }
