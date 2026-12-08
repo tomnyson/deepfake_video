@@ -1,7 +1,7 @@
 /** Cac thao tac goi engine qua window.doimat va day hanh dong vao reducer. */
 import { DAI_CHAY_THU, type CaiDat, type DoiMatApi } from '../../../shared/kieu'
 import { taoThamSoDoi } from './tao_job'
-import type { HanhDong, TrangThai } from './trang_thai'
+import { gopCua, type HanhDong, type TrangThai } from './trang_thai'
 
 type Gui = (h: HanhDong) => void
 
@@ -104,7 +104,7 @@ export async function chay(api: DoiMatApi, gui: Gui, s: TrangThai, tu?: number):
       taoThamSoDoi({
         quetJson: s.quetJson,
         quet: s.quet,
-        gop: s.gop,
+        gop: gopCua(s),
         gan: s.gan,
         caiDat: s.caiDat,
         doGiongRieng: s.doGiongRieng,

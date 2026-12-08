@@ -45,6 +45,8 @@ export interface QuetJson {
   nguoi: Nguoi[]
   nguoi_it: { so_lan: number }
   goi_y_gop: GoiYGop[]
+  /** cap the tung o cung 1 khung: chac chan khac nguoi (thieu o quet.json cu) */
+  cung_khung?: [string, string][]
 }
 
 export interface CaiDat {

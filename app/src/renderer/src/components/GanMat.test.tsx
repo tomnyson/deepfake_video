@@ -59,8 +59,11 @@ describe('GanMat', () => {
     ve(s)
     expect(screen.getByTestId('chay-thu')).toBeDisabled()
   })
-  it('canh bao goi y chua gop', () => {
-    const s = rutGon(dau(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+  it('canh bao goi y chua gop (da bo tu gop)', () => {
+    const s = rutGon(rutGon(dau(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' }), {
+      loai: 'BO_TU_GOP',
+      id: 'n4'
+    })
     ve(s)
     expect(screen.getByText(/Người 1 có thể còn ở thẻ khác/)).toBeInTheDocument()
   })

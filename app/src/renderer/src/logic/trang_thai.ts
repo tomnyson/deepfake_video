@@ -7,6 +7,7 @@ import {
   type SuKienTienDo
 } from '../../../shared/kieu'
 import { boGop, cacThe, dauCua, gopThe, goiYChoThe, tenThe, type Gan, type Gop } from './gop_the'
+import { gopHieuLuc } from './tu_gop'
 import type { MauTienDo } from './uoc_tinh'
 
 export type Buoc =
@@ -29,8 +30,9 @@ export interface TrangThai {
   video?: string
   quetJson?: string
   quet?: QuetJson
-  gop: Gop
+  gop: Gop // chi gop tay; nhom hieu luc = gopCua(s)
   gan: Gan
+  boTuDong: string[] // the nguoi dung bo khoi tu gop
   kiemAnh: Record<string, KetKiemAnh> // theo duong dan anh; thieu = dang kiem
   loiThe: Record<string, { ma: string; thong_bao: string }>
   doGiongRieng: Record<string, number>
@@ -47,6 +49,7 @@ export const TRANG_THAI_DAU: TrangThai = {
   gpuCoSan: [],
   gop: [],
   gan: {},
+  boTuDong: [],
   kiemAnh: {},
   loiThe: {},
   doGiongRieng: {},
@@ -65,6 +68,7 @@ export type HanhDong =
   | { loai: 'CHON_ANH'; id: string; anh: string }
   | { loai: 'KIEM_ANH_XONG'; id: string; anh: string; ket: KetKiemAnh }
   | { loai: 'BO_ANH'; id: string }
+  | { loai: 'BO_TU_GOP'; id: string }
   | { loai: 'DO_GIONG_RIENG'; id: string; gia_tri: number | null }
   | { loai: 'BAT_DAU_CHAY'; thu?: ChayThu }
   | { loai: 'TIEN_DO'; su_kien: SuKienTienDo; t: number }
@@ -82,6 +86,7 @@ const duAnMoi = (s: TrangThai): TrangThai => ({
   quet: undefined,
   gop: [],
   gan: {},
+  boTuDong: [],
   kiemAnh: {},
   loiThe: {},
   doGiongRieng: {},
@@ -127,7 +132,14 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
     case 'QUET_LAI':
       return { ...duAnMoi(s), buoc: 'dang_quet' }
     case 'QUET_XONG':
-      return { ...s, buoc: 'gan_mat', quetJson: h.quetJson, quet: h.quet, tienDo: undefined }
+      return {
+        ...s,
+        buoc: 'gan_mat',
+        quetJson: h.quetJson,
+        quet: h.quet,
+        boTuDong: [],
+        tienDo: undefined
+      }
     case 'GOP': {
       if (!s.quet) return s
       const r = gopThe(s.quet, s.gop, s.gan, h.a, h.b)
@@ -138,7 +150,7 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
       return { ...s, gop: r.gop, gan: r.gan }
     }
     case 'CHON_ANH': {
-      const id = dauCua(s.gop, h.id) // the co the vua bi gop khi hop thoai chon anh dang mo
+      const id = dauCua(gopCua(s), h.id) // the co the vua bi gop khi hop thoai chon anh dang mo
       return {
         ...s,
         gan: { ...s.gan, [id]: h.anh },
@@ -155,9 +167,11 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
         ...s,
         kiemAnh,
         gan: Object.fromEntries(Object.entries(s.gan).filter(([, a]) => a !== h.anh)),
-        loiThe: { ...s.loiThe, [dauCua(s.gop, h.id)]: h.ket }
+        loiThe: { ...s.loiThe, [dauCua(gopCua(s), h.id)]: h.ket }
       }
     }
+    case 'BO_TU_GOP':
+      return s.boTuDong.includes(h.id) ? s : { ...s, boTuDong: [...s.boTuDong, h.id] }
     case 'BO_ANH':
       return { ...s, gan: boKhoa(s.gan, h.id), loiThe: boKhoa(s.loiThe, h.id) }
     case 'DO_GIONG_RIENG':
@@ -216,7 +230,13 @@ export function coTheChay(s: TrangThai): boolean {
 export function canhBaoTruocKhiChay(s: TrangThai): string[] {
   if (!s.quet) return []
   const quet = s.quet
-  return cacThe(quet, s.gop)
-    .filter((t) => t.dau.id in s.gan && goiYChoThe(quet, s.gop, t.dau.id).length > 0)
+  const gop = gopCua(s)
+  return cacThe(quet, gop)
+    .filter((t) => t.dau.id in s.gan && goiYChoThe(quet, gop, t.dau.id).length > 0)
     .map((t) => `${tenThe(t.dau.id)} có thể còn ở thẻ khác — chưa gộp thì mặt có thể chớp.`)
+}
+
+/** Nhom hieu luc = gop tay + tu gop quanh the da gan anh. */
+export function gopCua(s: TrangThai): Gop {
+  return s.quet ? gopHieuLuc(s.quet, s.gop, s.gan, s.boTuDong) : s.gop
 }

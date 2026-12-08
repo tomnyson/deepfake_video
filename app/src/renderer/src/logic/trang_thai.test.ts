@@ -3,11 +3,12 @@ import { CAI_DAT_MAC_DINH } from '../../../shared/kieu'
 import {
   canhBaoTruocKhiChay,
   coTheChay,
+  gopCua,
   rutGon,
   TRANG_THAI_DAU,
   type TrangThai
 } from './trang_thai'
-import { dongBang, quetMau } from './du_lieu_mau'
+import { dongBang, quet1ok, quetMau } from './du_lieu_mau'
 
 const ganMat = (): TrangThai =>
   dongBang({
@@ -77,8 +78,10 @@ describe('rutGon', () => {
     })
     expect(Object.keys(s.loiThe)).toEqual(['n1'])
   })
-  it('canh bao goi y chua gop tren the co anh', () => {
+  it('canh bao goi y chua gop tren the co anh (nguoi dung da bo tu gop)', () => {
     let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    expect(canhBaoTruocKhiChay(s)).toEqual([]) // n4 tu gop
+    s = rutGon(s, { loai: 'BO_TU_GOP', id: 'n4' })
     expect(canhBaoTruocKhiChay(s)).toEqual([
       'Người 1 có thể còn ở thẻ khác — chưa gộp thì mặt có thể chớp.'
     ])
@@ -142,5 +145,31 @@ describe('rutGon', () => {
     })
     expect(s2.buoc).toBe('chon_video')
     expect(s2.gpuCoSan).toEqual(['cpu'])
+  })
+})
+
+describe('tu gop trong trang thai', () => {
+  const s1ok = (): TrangThai => ({ ...ganMat(), quet: quet1ok() })
+  it('BO_TU_GOP them vao boTuDong; gan anh n1 -> gopCua co n4', () => {
+    let s = rutGon(s1ok(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    expect(gopCua(s).flat()).toContain('n4')
+    s = rutGon(s, { loai: 'BO_TU_GOP', id: 'n4' })
+    expect(s.boTuDong).toEqual(['n4'])
+    expect(gopCua(s).flat()).not.toContain('n4')
+  })
+  it('QUET_XONG va CHON_VIDEO xoa boTuDong', () => {
+    const s = { ...s1ok(), boTuDong: ['n4'] }
+    expect(rutGon(s, { loai: 'QUET_XONG', quetJson: '/q', quet: quet1ok() }).boTuDong).toEqual([])
+    expect(rutGon(s, { loai: 'CHON_VIDEO', video: '/v/b.mp4' }).boTuDong).toEqual([])
+  })
+  it('BO_ANH n1 -> n4 khong con tu gop (tinh lai, khong luu)', () => {
+    let s = rutGon(s1ok(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    s = rutGon(s, { loai: 'BO_ANH', id: 'n1' })
+    expect(gopCua(s)).toEqual([])
+  })
+  it('chon anh cho the da tu gop (hop thoai dang mo) -> anh ve dau nhom', () => {
+    let s = rutGon(s1ok(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    s = rutGon(s, { loai: 'CHON_ANH', id: 'n7', anh: '/b.png' })
+    expect(s.gan).toEqual({ n1: '/b.png' })
   })
 })

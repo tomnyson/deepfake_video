@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CAI_DAT_MAC_DINH, type DoiMatApi } from '../../../shared/kieu'
-import { quetMau } from './du_lieu_mau'
+import { quet1ok, quetMau } from './du_lieu_mau'
 import { chay, chiMotLuc, chonAnhCho, quetVideo } from './dieu_khien'
 import { rutGon, TRANG_THAI_DAU, type HanhDong, type TrangThai } from './trang_thai'
 
@@ -46,6 +46,14 @@ describe('chay', () => {
     expect(thamSo.thu).toEqual({ tu: 135, dai: 10 })
     expect(thamSo.dau_ra).toBe('C:\\ud\\du_an\\k\\thu.mp4')
     expect(gui.map((h) => h.loai)).toEqual(['BAT_DAU_CHAY', 'CHAY_XONG'])
+  })
+  it('gui engine nhom tu gop: be gom n4, n7, n9', async () => {
+    const api = apiGia()
+    await chay(api, () => undefined, { ...ganMat(), quet: quet1ok() }, 5)
+    const thamSo = (api.doi as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    const nhom = (thamSo.gop as string[][]).find((n) => n[0] === 'n1') ?? []
+    expect([...nhom].sort()).toEqual(['n1', 'n4', 'n7', 'n9'])
+    expect(thamSo.gan).toEqual({ n1: '/a.png' })
   })
   it('chay ca video: hoi noi luu, huy hop thoai thi khong chay', async () => {
     const api = apiGia({ chonNoiLuu: vi.fn(async () => null) })

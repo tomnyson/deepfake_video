@@ -35,4 +35,50 @@ export function quetMau(): QuetJson {
   })
 }
 
+/** So do that cua 1_ok.mp4 (bé n1/n4/n7/n9, bà n2, chó n3/n8/n10, n5 phụ nữ, n6 mờ). */
+export function quet1ok(them: Partial<QuetJson> = {}): QuetJson {
+  const so: [string, number][] = [
+    ['n1', 835],
+    ['n2', 264],
+    ['n3', 59],
+    ['n4', 45],
+    ['n5', 38],
+    ['n6', 31],
+    ['n7', 7],
+    ['n8', 5],
+    ['n9', 4],
+    ['n10', 3]
+  ]
+  const cap = (
+    a: string,
+    b: string,
+    khoang_cach: number
+  ): { a: string; b: string; khoang_cach: number } => ({ a, b, khoang_cach })
+  return dongBang({
+    phien_ban: 3,
+    video: { duong_dan: '/v/1_ok.mp4', ma: 'ok1', fps: 30, tong_khung: 9000 },
+    nguoi: so.map(([id, n], i) => nguoi(id, n, 100 * (i + 1))),
+    nguoi_it: { so_lan: 0 },
+    goi_y_gop: [
+      cap('n1', 'n4', 0.387),
+      cap('n3', 'n10', 0.394),
+      cap('n1', 'n7', 0.394),
+      cap('n4', 'n9', 0.399),
+      cap('n3', 'n8', 0.4),
+      cap('n8', 'n9', 0.406),
+      cap('n6', 'n8', 0.409)
+    ],
+    cung_khung: [
+      ['n1', 'n2'],
+      ['n1', 'n3'],
+      ['n1', 'n6'],
+      ['n1', 'n8'],
+      ['n2', 'n4'],
+      ['n2', 'n6'],
+      ['n3', 'n6']
+    ],
+    ...them
+  })
+}
+
 export { dongBang }
