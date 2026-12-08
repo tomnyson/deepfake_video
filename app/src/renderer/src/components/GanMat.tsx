@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { CaiDat } from '../../../shared/kieu'
-import { cacThe, goiYChoThe, type The } from '../logic/gop_the'
+import { goiYChoThe, type The } from '../logic/gop_the'
+import { chiaThe, tuGopCua } from '../logic/tu_gop'
 import { docMmSs, macDinhTu, thoiLuong, vietMmSs } from '../logic/tao_job'
 import {
+  gopCua,
   canhBaoTruocKhiChay,
   coTheChay,
   trangThaiAnh,
@@ -30,12 +32,38 @@ export function GanMat(p: PropsGanMat): React.JSX.Element {
   const quet = s.quet
   const [xem, setXem] = useState<The | null>(null)
   const [oTu, setOTu] = useState<string | null>(null)
-  const cacTheHienTai = useMemo(() => (quet ? cacThe(quet, s.gop) : []), [quet, s.gop])
+  const gop = useMemo(() => gopCua(s), [s])
+  const chia = useMemo(
+    () => (quet ? chiaThe(quet, gop, s.gan) : { chinh: [], khac: [] }),
+    [quet, gop, s.gan]
+  )
+  const tuGop = useMemo(
+    () => (quet ? tuGopCua(quet, s.gop, s.gan, s.boTuDong) : {}),
+    [quet, s.gop, s.gan, s.boTuDong]
+  )
   if (!quet || !s.quetJson) return <div />
   const thuMuc = thuMucCua(s.quetJson)
   const urlAnh = (ten: string): string =>
     p.urlTep(/^([a-zA-Z]:)?[\\/]/.test(ten) ? ten : noiDuongDan(thuMuc, ten))
-  const theTheoId = Object.fromEntries(cacTheHienTai.map((t) => [t.dau.id, t]))
+  const theTheoId = Object.fromEntries([...chia.chinh, ...chia.khac].map((t) => [t.dau.id, t]))
+  const veThe = (t: The): React.JSX.Element => (
+    <TheNguoi
+      key={t.dau.id}
+      the={t}
+      urlAnh={urlAnh}
+      anh={s.gan[t.dau.id]}
+      trangThai={trangThaiAnh(s, t.dau.id)}
+      goiY={goiYChoThe(quet, gop, t.dau.id)}
+      theTheoId={theTheoId}
+      tuGop={tuGop[t.dau.id]}
+      onChonAnh={p.onChonAnh}
+      onBoAnh={(id) => gui({ loai: 'BO_ANH', id })}
+      onGop={(a, b) => gui({ loai: 'GOP', a, b })}
+      onBoGop={(dau) => gui({ loai: 'BO_GOP', dau })}
+      onBoTuGop={(id) => gui({ loai: 'BO_TU_GOP', id })}
+      onXemCanh={setXem}
+    />
+  )
   const tuChu = oTu ?? vietMmSs(macDinhTu(quet, s.gan))
   const tu = docMmSs(tuChu)
   const tuHopLe = tu !== null && tu <= Math.max(0, thoiLuong(quet) - 1)
@@ -58,30 +86,24 @@ export function GanMat(p: PropsGanMat): React.JSX.Element {
     <section className="buoc">
       <h1>3. Gán mặt mới cho từng người</h1>
       <p className="mo">Ai không được gán ảnh thì giữ nguyên mặt gốc.</p>
-      <div className="luoi-the">
-        {cacTheHienTai.map((t) => (
-          <TheNguoi
-            key={t.dau.id}
-            the={t}
-            urlAnh={urlAnh}
-            anh={s.gan[t.dau.id]}
-            trangThai={trangThaiAnh(s, t.dau.id)}
-            goiY={goiYChoThe(quet, s.gop, t.dau.id)}
-            theTheoId={theTheoId}
-            onChonAnh={p.onChonAnh}
-            onBoAnh={(id) => gui({ loai: 'BO_ANH', id })}
-            onGop={(a, b) => gui({ loai: 'GOP', a, b })}
-            onBoGop={(dau) => gui({ loai: 'BO_GOP', dau })}
-            onXemCanh={setXem}
-          />
-        ))}
-        {quet.nguoi_it.so_lan > 0 && (
-          <div className="the the-it">
-            <div className="the-ten">Người khác (ít xuất hiện)</div>
-            <div className="mo">{quet.nguoi_it.so_lan} lần · giữ nguyên</div>
+      <div className="luoi-the">{chia.chinh.map(veThe)}</div>
+      {(chia.khac.length > 0 || quet.nguoi_it.so_lan > 0) && (
+        <details className="nguoi-khac" data-testid="nguoi-khac">
+          <summary>Người khác — giữ nguyên mặt ({chia.khac.length})</summary>
+          <p className="mo">
+            Ít xuất hiện hoặc không phải người cần đổi. Mở ra nếu muốn gán ảnh cho ai trong số này.
+          </p>
+          <div className="luoi-the">
+            {chia.khac.map(veThe)}
+            {quet.nguoi_it.so_lan > 0 && (
+              <div className="the the-it">
+                <div className="the-ten">Người khác (ít xuất hiện)</div>
+                <div className="mo">{quet.nguoi_it.so_lan} lần · giữ nguyên</div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </details>
+      )}
 
       <label className="o-chon">
         <input

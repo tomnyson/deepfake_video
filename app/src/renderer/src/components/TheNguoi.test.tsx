@@ -55,3 +55,14 @@ describe('TheNguoi', () => {
     expect(p.onBoGop).toHaveBeenCalledWith('n1')
   })
 })
+
+describe('TheNguoi: tu gop', () => {
+  it('thanh vien tu gop co nut bo rieng, khong co nut bo gop ca nhom', () => {
+    const t = cacThe(q, [['n1', 'n4']])[0]
+    const p = ve({ the: t, goiY: [], anh: '/a.png', tuGop: ['n4'], onBoTuGop: vi.fn() })
+    expect(screen.getByTestId('tu-gop-n1')).toHaveTextContent('1')
+    expect(screen.queryByTestId('bo-gop-n1')).toBeNull()
+    fireEvent.click(screen.getByTestId('bo-tu-gop-n4'))
+    expect(p.onBoTuGop).toHaveBeenCalledWith('n4')
+  })
+})

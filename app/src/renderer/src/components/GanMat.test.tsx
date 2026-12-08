@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CAI_DAT_MAC_DINH } from '../../../shared/kieu'
-import { quetMau } from '../logic/du_lieu_mau'
+import { quet1ok, quetMau } from '../logic/du_lieu_mau'
 import { rutGon, TRANG_THAI_DAU, type TrangThai } from '../logic/trang_thai'
 import { GanMat, type PropsGanMat } from './GanMat'
 
@@ -70,5 +70,29 @@ describe('GanMat', () => {
   it('video khong co mat', () => {
     ve({ ...dau(), quet: { ...quetMau(), nguoi: [], goi_y_gop: [] } })
     expect(screen.getByText('Không tìm thấy khuôn mặt nào trong video')).toBeInTheDocument()
+  })
+})
+
+describe('GanMat: chi hien nhan vat chinh', () => {
+  const s1ok = (): TrangThai => {
+    let s: TrangThai = { ...dau(), quet: quet1ok() }
+    s = rutGon(s, { loai: 'CHON_ANH', id: 'n1', anh: '/be.png' })
+    return rutGon(s, { loai: 'CHON_ANH', id: 'n2', anh: '/ba.png' })
+  }
+  it('gan be + ba: the chinh n1, n2, n3; n5 trong nguoi khac; n4 da tu gop vao be', () => {
+    ve(s1ok())
+    const khac = screen.getByTestId('nguoi-khac')
+    for (const id of ['n1', 'n2', 'n3']) {
+      expect(screen.getByTestId(`the-${id}`)).toBeInTheDocument()
+      expect(within(khac).queryByTestId(`the-${id}`)).toBeNull()
+    }
+    expect(within(khac).getByTestId('the-n5')).toBeInTheDocument()
+    expect(screen.queryByTestId('the-n4')).toBeNull()
+    expect(screen.getByTestId('tu-gop-n1')).toHaveTextContent('3')
+  })
+  it('bam bo mot canh tu gop -> BO_TU_GOP', () => {
+    const p = ve(s1ok())
+    fireEvent.click(screen.getByTestId('bo-tu-gop-n7'))
+    expect(p.gui).toHaveBeenCalledWith({ loai: 'BO_TU_GOP', id: 'n7' })
   })
 })

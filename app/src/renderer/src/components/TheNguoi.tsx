@@ -14,6 +14,9 @@ export interface PropsTheNguoi {
   onBoAnh: (id: string) => void
   onGop: (a: string, b: string) => void
   onBoGop: (dau: string) => void
+  /** id cac the app tu gop vao the nay (bo duoc tung the) */
+  tuGop?: string[]
+  onBoTuGop?: (id: string) => void
   onXemCanh: (the: The) => void
 }
 
@@ -49,6 +52,9 @@ export function TheNguoi(p: PropsTheNguoi): React.JSX.Element {
   const id = the.dau.id
   const coAnh = p.anh !== undefined
   const canGop = coAnh && p.goiY.length > 0
+  const tu = new Set(p.tuGop ?? [])
+  const thanhVienTay = the.thanhVien.slice(1).filter((n) => !tu.has(n.id))
+  const thanhVienTu = the.thanhVien.slice(1).filter((n) => tu.has(n.id))
   return (
     <div
       className={`the${coAnh ? ' co-anh' : ''}${canGop ? ' can-gop' : ''}`}
@@ -61,9 +67,9 @@ export function TheNguoi(p: PropsTheNguoi): React.JSX.Element {
       <div className="the-ten">
         {tenThe(id)} <span className="mo">· {the.soLan} lần</span>
       </div>
-      {the.thanhVien.length > 1 && (
+      {thanhVienTay.length > 0 && (
         <div className="thanh-vien">
-          {the.thanhVien.slice(1).map((n) => (
+          {thanhVienTay.map((n) => (
             <img
               key={n.id}
               src={p.urlAnh(n.anh_dai_dien)}
@@ -74,6 +80,26 @@ export function TheNguoi(p: PropsTheNguoi): React.JSX.Element {
           <button className="nho" data-testid={`bo-gop-${id}`} onClick={() => p.onBoGop(id)}>
             Bỏ gộp
           </button>
+        </div>
+      )}
+      {thanhVienTu.length > 0 && (
+        <div className="tu-gop" data-testid={`tu-gop-${id}`}>
+          <div className="mo">Tự gộp {thanhVienTu.length} cảnh giống (dùng chung ảnh này):</div>
+          <div className="thanh-vien">
+            {thanhVienTu.map((n) => (
+              <span key={n.id} className="tu-gop-canh">
+                <img src={p.urlAnh(n.anh_dai_dien)} alt={tenThe(n.id)} title={tenThe(n.id)} />
+                <button
+                  className="nho"
+                  data-testid={`bo-tu-gop-${n.id}`}
+                  title={`${tenThe(n.id)} không phải người này`}
+                  onClick={() => p.onBoTuGop?.(n.id)}
+                >
+                  Bỏ
+                </button>
+              </span>
+            ))}
+          </div>
         </div>
       )}
       <TrangThaiAnh id={id} t={p.trangThai} />

@@ -379,3 +379,31 @@ button.nho {
   max-height: 200px;
   overflow: auto;
 }
+
+.tu-gop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.tu-gop-canh {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.nguoi-khac {
+  margin-top: 6px;
+  background: var(--the);
+  border: 1px solid var(--vien);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.nguoi-khac summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mo);
+}
+.nguoi-khac .luoi-the {
+  margin-top: 10px;
+}
