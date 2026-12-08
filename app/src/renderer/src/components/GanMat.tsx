@@ -34,12 +34,12 @@ export function GanMat(p: PropsGanMat): React.JSX.Element {
   const [oTu, setOTu] = useState<string | null>(null)
   const gop = useMemo(() => gopCua(s), [s])
   const chia = useMemo(
-    () => (quet ? chiaThe(quet, gop, s.gan) : { chinh: [], khac: [] }),
-    [quet, gop, s.gan]
+    () => (quet ? chiaThe(quet, gop, s.gan, Object.keys(s.loiThe)) : { chinh: [], khac: [] }),
+    [quet, gop, s.gan, s.loiThe]
   )
   const tuGop = useMemo(
-    () => (quet ? tuGopCua(quet, s.gop, s.gan, s.boTuDong) : {}),
-    [quet, s.gop, s.gan, s.boTuDong]
+    () => (quet ? tuGopCua(quet, s.gop, s.gan, s.boTuDong, Object.keys(s.loiThe)) : {}),
+    [quet, s.gop, s.gan, s.boTuDong, s.loiThe]
   )
   if (!quet || !s.quetJson) return <div />
   const thuMuc = thuMucCua(s.quetJson)
@@ -53,7 +53,10 @@ export function GanMat(p: PropsGanMat): React.JSX.Element {
       urlAnh={urlAnh}
       anh={s.gan[t.dau.id]}
       trangThai={trangThaiAnh(s, t.dau.id)}
-      goiY={goiYChoThe(quet, gop, t.dau.id)}
+      goiY={goiYChoThe(quet, gop, t.dau.id).map((g) => ({
+        ...g,
+        daBo: s.boTuDong.includes(g.id)
+      }))}
       theTheoId={theTheoId}
       tuGop={tuGop[t.dau.id]}
       onChonAnh={p.onChonAnh}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { quet1ok } from './du_lieu_mau'
 import { chiaThe, gopHieuLuc, tuGopCua } from './tu_gop'
+import { goiYChoThe, gopThe } from './gop_the'
 
 const tap = (g: string[][]): string[][] => g.map((n) => [n[0], ...n.slice(1).sort()])
 const A = '/a.png'
@@ -66,5 +67,31 @@ describe('chiaThe', () => {
   it('the it xuat hien nhung da gan anh van la the chinh', () => {
     const r = chiaThe(quet1ok(), [], { n10: A })
     expect(dau(r.chinh)).toContain('n10')
+  })
+})
+
+describe('review: khong day nguoi dung gop nham', () => {
+  it('khong goi y gop the tung cung khung voi nhom (cho n8 vs be)', () => {
+    const q = quet1ok()
+    const g = gopHieuLuc(q, [], { n1: A }, [])
+    expect(goiYChoThe(q, g, 'n1').map((x) => x.id)).not.toContain('n8')
+  })
+  it('gopThe tu choi gop hai nhom tung cung khung', () => {
+    const r = gopThe(quet1ok(), [], {}, 'n1', 'n8')
+    expect(r.gop).toEqual([])
+  })
+  it('the dang loi anh (giuRieng) khong bi tu gop', () => {
+    expect(gopHieuLuc(quet1ok(), [], { n1: A }, [], ['n7']).flat()).not.toContain('n7')
+  })
+  it('hai ung vien cung khung voi nhau: khong gop ca hai', () => {
+    const q = quet1ok({ cung_khung: [...(quet1ok().cung_khung ?? []), ['n7', 'n9']] })
+    const g = gopHieuLuc(q, [], { n1: A }, []).flat()
+    expect(g).toContain('n4')
+    expect(g).not.toContain('n7')
+    expect(g).not.toContain('n9')
+  })
+  it('the loi anh luon la the chinh (khong bi an trong nguoi khac)', () => {
+    const r = chiaThe(quet1ok(), [], {}, ['n7'])
+    expect(r.chinh.map((t) => t.dau.id)).toContain('n7')
   })
 })

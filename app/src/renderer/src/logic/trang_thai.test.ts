@@ -78,15 +78,51 @@ describe('rutGon', () => {
     })
     expect(Object.keys(s.loiThe)).toEqual(['n1'])
   })
-  it('canh bao goi y chua gop tren the co anh (nguoi dung da bo tu gop)', () => {
-    let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
-    expect(canhBaoTruocKhiChay(s)).toEqual([]) // n4 tu gop
-    s = rutGon(s, { loai: 'BO_TU_GOP', id: 'n4' })
+  it('canh bao goi y chua gop tren the co anh', () => {
+    const quet = {
+      ...quetMau(),
+      goi_y_gop: [
+        { a: 'n3', b: 'n4', khoang_cach: 0.38 },
+        { a: 'n1', b: 'n4', khoang_cach: 0.387 }
+      ]
+    }
+    let s = rutGon({ ...ganMat(), quet }, { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
     expect(canhBaoTruocKhiChay(s)).toEqual([
       'Người 1 có thể còn ở thẻ khác — chưa gộp thì mặt có thể chớp.'
     ])
     s = rutGon(s, { loai: 'GOP', a: 'n1', b: 'n4' })
     expect(canhBaoTruocKhiChay(s)).toEqual([])
+  })
+  it('bo tu gop roi thi khong canh bao doi gop lai the vua bo', () => {
+    let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    s = rutGon(s, { loai: 'BO_TU_GOP', id: 'n4' })
+    expect(canhBaoTruocKhiChay(s)).toEqual([])
+  })
+  it('tren 1_ok: gan be khong canh bao (n8 la cho, cung khung)', () => {
+    const s = rutGon(
+      { ...ganMat(), quet: quet1ok() },
+      { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' }
+    )
+    expect(canhBaoTruocKhiChay(s)).toEqual([])
+  })
+  it('the loi anh roi moi gan anh be: the loi khong bi tu gop', () => {
+    let s: TrangThai = { ...ganMat(), quet: quet1ok() }
+    s = rutGon(s, { loai: 'CHON_ANH', id: 'n7', anh: '/sai.png' })
+    s = rutGon(s, {
+      loai: 'KIEM_ANH_XONG',
+      id: 'n7',
+      anh: '/sai.png',
+      ket: { ma: 'NHIEU_MAT_NGUON', thong_bao: 'x' }
+    })
+    s = rutGon(s, { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    expect(gopCua(s).flat()).not.toContain('n7')
+  })
+  it('BO_GOP nhom tay: thanh vien khong bi tu gop lai', () => {
+    let s: TrangThai = { ...ganMat(), quet: quet1ok() }
+    s = rutGon(s, { loai: 'GOP', a: 'n1', b: 'n4' })
+    s = rutGon(s, { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
+    s = rutGon(s, { loai: 'BO_GOP', dau: 'n1' })
+    expect(gopCua(s).flat()).not.toContain('n4')
   })
   it('tien do doi luu mau, giu toi da 200', () => {
     let s = rutGon(ganMat(), { loai: 'BAT_DAU_CHAY' })

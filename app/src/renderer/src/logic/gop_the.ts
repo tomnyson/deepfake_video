@@ -14,6 +14,13 @@ function nhomCua(gop: Gop, id: string): string[] {
   return gop.find((n) => n.includes(id)) ?? [id]
 }
 
+/** Hai nhom tung co mat trong cung 1 khung -> chac chan khac nguoi, khong bao gio gop. */
+export function nhomCungKhung(quet: QuetJson, a: string[], b: string[]): boolean {
+  return (quet.cung_khung ?? []).some(
+    ([x, y]) => (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x))
+  )
+}
+
 function soLanCua(quet: QuetJson): Map<string, number> {
   return new Map(quet.nguoi.map((n) => [n.id, n.so_lan]))
 }
@@ -27,7 +34,7 @@ export function gopThe(
 ): { gop: Gop; gan: Gan } {
   const nhomA = nhomCua(gop, a)
   const nhomB = nhomCua(gop, b)
-  if (nhomA.includes(b)) return { gop, gan }
+  if (nhomA.includes(b) || nhomCungKhung(quet, nhomA, nhomB)) return { gop, gan }
   const soLan = soLanCua(quet)
   const thanhVien = [...nhomA, ...nhomB]
   const dau = thanhVien.reduce((tot, id) =>
@@ -80,7 +87,7 @@ export function goiYChoThe(
         : nhom.includes(g.b) && !nhom.includes(g.a)
           ? g.a
           : null
-    if (kia === null) continue
+    if (kia === null || nhomCungKhung(quet, nhom, nhomCua(gop, kia))) continue
     const d = dauCua(gop, kia)
     tot.set(d, Math.min(tot.get(d) ?? Infinity, g.khoang_cach))
   }

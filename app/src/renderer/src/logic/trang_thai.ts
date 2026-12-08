@@ -147,7 +147,10 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
     }
     case 'BO_GOP': {
       const r = boGop(s.gop, s.gan, h.dau)
-      return { ...s, gop: r.gop, gan: r.gan }
+      // nguoi dung da noi "khong phai mot nguoi": thanh vien khong duoc tu gop lai
+      const thanhVien = (s.gop.find((n) => n[0] === h.dau) ?? []).slice(1)
+      const boTuDong = [...s.boTuDong, ...thanhVien.filter((id) => !s.boTuDong.includes(id))]
+      return { ...s, gop: r.gop, gan: r.gan, boTuDong }
     }
     case 'CHON_ANH': {
       const id = dauCua(gopCua(s), h.id) // the co the vua bi gop khi hop thoai chon anh dang mo
@@ -232,11 +235,14 @@ export function canhBaoTruocKhiChay(s: TrangThai): string[] {
   const quet = s.quet
   const gop = gopCua(s)
   return cacThe(quet, gop)
-    .filter((t) => t.dau.id in s.gan && goiYChoThe(quet, gop, t.dau.id).length > 0)
+    .filter(
+      (t) =>
+        t.dau.id in s.gan && goiYChoThe(quet, gop, t.dau.id).some((g) => !s.boTuDong.includes(g.id))
+    )
     .map((t) => `${tenThe(t.dau.id)} có thể còn ở thẻ khác — chưa gộp thì mặt có thể chớp.`)
 }
 
 /** Nhom hieu luc = gop tay + tu gop quanh the da gan anh. */
 export function gopCua(s: TrangThai): Gop {
-  return s.quet ? gopHieuLuc(s.quet, s.gop, s.gan, s.boTuDong) : s.gop
+  return s.quet ? gopHieuLuc(s.quet, s.gop, s.gan, s.boTuDong, Object.keys(s.loiThe)) : s.gop
 }

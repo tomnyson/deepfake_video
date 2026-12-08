@@ -8,7 +8,8 @@ export interface PropsTheNguoi {
   urlAnh: (ten: string) => string
   anh?: string
   trangThai?: 'dang_kiem' | KetKiemAnh
-  goiY: { id: string; khoang_cach: number }[]
+  /** daBo: nguoi dung da bo tu gop the nay -> van cho Gop nhung khong giuc */
+  goiY: { id: string; khoang_cach: number; daBo?: boolean }[]
   theTheoId: Record<string, The>
   onChonAnh: (id: string) => void
   onBoAnh: (id: string) => void
@@ -51,7 +52,7 @@ export function TheNguoi(p: PropsTheNguoi): React.JSX.Element {
   const { the } = p
   const id = the.dau.id
   const coAnh = p.anh !== undefined
-  const canGop = coAnh && p.goiY.length > 0
+  const canGop = coAnh && p.goiY.some((g) => !g.daBo)
   const tu = new Set(p.tuGop ?? [])
   const thanhVienTay = the.thanhVien.slice(1).filter((n) => !tu.has(n.id))
   const thanhVienTu = the.thanhVien.slice(1).filter((n) => tu.has(n.id))

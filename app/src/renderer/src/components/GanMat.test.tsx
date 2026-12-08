@@ -59,13 +59,25 @@ describe('GanMat', () => {
     ve(s)
     expect(screen.getByTestId('chay-thu')).toBeDisabled()
   })
-  it('canh bao goi y chua gop (da bo tu gop)', () => {
+  it('canh bao goi y chua gop', () => {
+    const quet = {
+      ...quetMau(),
+      goi_y_gop: [
+        { a: 'n3', b: 'n4', khoang_cach: 0.38 },
+        { a: 'n1', b: 'n4', khoang_cach: 0.387 }
+      ]
+    }
+    ve(rutGon({ ...dau(), quet }, { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' }))
+    expect(screen.getByText(/Người 1 có thể còn ở thẻ khác/)).toBeInTheDocument()
+  })
+  it('the vua bo tu gop: van co nut Gop nhung khong to vien "nen gop"', () => {
     const s = rutGon(rutGon(dau(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' }), {
       loai: 'BO_TU_GOP',
       id: 'n4'
     })
     ve(s)
-    expect(screen.getByText(/Người 1 có thể còn ở thẻ khác/)).toBeInTheDocument()
+    expect(screen.getByTestId('goi-y-n1-n4')).toBeInTheDocument()
+    expect(screen.getByTestId('the-n1')).not.toHaveClass('can-gop')
   })
   it('video khong co mat', () => {
     ve({ ...dau(), quet: { ...quetMau(), nguoi: [], goi_y_gop: [] } })
