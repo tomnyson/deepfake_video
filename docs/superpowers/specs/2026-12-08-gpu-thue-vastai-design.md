@@ -70,6 +70,8 @@ Giới hạn tiền mỗi lần chạy: [$5]
 2. Màn tiến độ có các bước: Đang thuê máy → Đang cài đặt trên máy thuê → Đang gửi video → Đang đổi mặt (lượt, %, còn lại) → Đang tải kết quả về → Đã trả máy. Luôn hiện "Đã tốn khoảng $x" và nút Hủy.
 3. Kết quả hiện như chạy trên máy này.
 
+*(Quyết định của Claude)* **Giới hạn tiền tính cho cả một lần thuê máy** (cài đặt + chạy thử + thời gian giữ + chạy cả). Chạy cả video trên máy đang giữ vẫn có hộp báo giá riêng: "Đã tốn $a + ước tính $b = $c / giới hạn $5".
+
 *(Quyết định của Claude)* **Giữ máy sau chạy thử:** sau khi chạy thử xong, máy được giữ tối đa 15 phút để chạy cả video ngay không phải cài lại; màn kết quả hiện "Máy thuê còn giữ 14:32 — [Trả máy ngay]". Hết giờ hoặc bấm trả → destroy. Lý do: mỗi lần cài 5–8 phút; người dùng gần như luôn chạy thử rồi chạy cả. Chạy cả video xong thì trả máy ngay.
 
 ## 6. Luồng chạy (main process, module mới `app/src/main/may_thue/`)
@@ -77,17 +79,18 @@ Giới hạn tiền mỗi lần chạy: [$5]
 1. **Tìm máy:** lọc `verified`, trung tâm dữ liệu, `reliability > 0.98`, `num_gpus = 1`, `gpu_ram >= 12GB`, CUDA ≥ 12.8, `disk_space >= 40GB`, băng thông mạng đủ; sắp theo giá. Lấy vài máy rẻ nhất để thử lần lượt.
 2. **Báo giá → người dùng đồng ý.**
 3. **Thuê:** `PUT /asks/{id}/` với image CUDA 12.8 có sẵn (người xây chọn image cụ thể, ưu tiên image của vast.ai thường được cache sẵn trên máy), `runtype: ssh_direct`, `label: doimat-<mã job>`, `cancel_unavail: true`, `disk` theo kích thước video × hệ số, `onstart` = script cài (mục 6.4) + hẹn giờ bảo vệ. Không khởi động được trong 10 phút → destroy, thử máy kế tiếp (tối đa 2 lần), rồi báo lỗi.
-4. **Cài đặt trên máy thuê** (script `onstart`, trong repo, ví dụ `may_thue/cai_dat_may_thue.sh`): cài Python 3.12 (qua `uv`), clone repo app **đúng commit/tag của phiên bản app đang chạy**, clone FaceFusion 3.9.2, `install.py cuda@12`, làm nóng model; ghi `san_sang` hoặc `loi_cai` ra file trạng thái. App đọc file trạng thái qua SSH.
+4. **Cài đặt trên máy thuê:** `onstart` chỉ khởi động hẹn giờ bảo vệ. App kết nối SSH rồi **gửi thư mục `engine/` đang chạy trong app + script cài** qua SFTP, chạy script: cài Python 3.12 (qua `uv`), clone FaceFusion 3.9.2 từ GitHub của FaceFusion, `install.py cuda@12`, làm nóng model; ghi `san_sang` hoặc `loi_cai` ra file trạng thái. App đọc file trạng thái qua SSH.
+   - *(Quyết định của Claude, sau kiểm tra của người xây)* Gửi `engine/` từ app thay vì clone repo app theo tag: repo chưa có tag nào, bản dev/nhánh chưa push không có trên GitHub. Gửi từ app thì máy thuê luôn chạy đúng code của app, không phụ thuộc việc phát hành.
 5. **Kết nối:** app tạo một cặp khóa SSH riêng (ed25519, lưu trong userData, chỉ đọc được bởi user) và gắn vào máy qua `POST /instances/{id}/ssh`. Chấp nhận host key lần đầu cho đúng máy đó.
 6. **Gửi file** (SFTP, có tiến độ): video, ảnh mặt đã gán, `quet.json` (exemplars), file tham số job với đường dẫn đã đổi sang đường dẫn trên máy thuê. Không gửi key, không gửi cài đặt khác.
-7. **Chạy:** `nohup python -m engine.cli doi --tham-so ... --log ... > su_kien.jsonl`. App đọc `su_kien.jsonl` qua SSH và hiện tiến độ y như chạy trên máy này. Mất kết nối → nối lại, đọc tiếp; job trên máy thuê không dừng.
+7. **Chạy:** `nohup python -m engine.cli doi --tham-so ... --log ... > su_kien.jsonl` (không dùng `--huy-qua-stdin`: dưới `nohup` stdin đã đóng = hủy ngay; hủy từ xa bằng SIGTERM, engine đã xử lý SIGTERM thành dọn tạm rồi thoát). App đọc `su_kien.jsonl` qua SSH và hiện tiến độ y như chạy trên máy này. Mất kết nối → nối lại, đọc tiếp; job trên máy thuê không dừng.
 8. **Tải kết quả về** nơi người dùng chọn, kiểm tra kích thước/thời lượng, ghi `da_tai_ve` lên máy thuê, rồi `DELETE /instances/{id}/` (trừ trường hợp giữ máy sau chạy thử).
-9. **Hủy** bất kỳ lúc nào: dừng job trên máy thuê (gửi `huy` cho engine), rồi destroy. Mọi lỗi sau bước 3 đều đi qua `finally` → destroy.
+9. **Hủy** bất kỳ lúc nào: dừng job trên máy thuê (SIGTERM cho engine), rồi destroy. Mọi lỗi sau bước 3 đều đi qua `finally` → destroy.
 
 **6.5 Chống tốn tiền**
 - Hẹn giờ bảo vệ chạy **trên máy thuê** (khởi động trong `onstart`), tự `vastai destroy instance $CONTAINER_ID` bằng `CONTAINER_API_KEY` khi: (a) job xong mà 30 phút chưa có `da_tai_ve`; (b) quá thời gian tối đa tính từ giới hạn tiền ÷ giá/giờ; (c) đang giữ máy sau chạy thử mà hết 15 phút; (d) cài đặt lỗi. Vậy máy được trả kể cả khi máy người dùng tắt hay mất mạng.
 - Mỗi lần mở app và mỗi 10 phút khi đang chạy: liệt kê máy có nhãn `doimat-`. Máy không gắn với job đang chạy → cảnh báo kèm nút **Trả máy**.
-- Đóng app khi đang chạy trên máy thuê: hỏi "Đang chạy trên máy thuê — tiếp tục chạy (sẽ tải về lần mở sau) hay hủy và trả máy?". *(Quyết định của Claude)* Mặc định nút là "Hủy và trả máy".
+- Đóng app khi đang chạy trên máy thuê: hỏi "Đang chạy trên máy thuê. Đóng app sẽ hủy và trả máy (đã tốn khoảng $x). Đóng?" — [Ở lại] / [Hủy và đóng]. *(Quyết định của Claude, sau kiểm tra của người xây)* v1 không có "chạy tiếp, tải về lần mở sau": phải lưu trạng thái job, khóa SSH, hạn chót, và người dùng dễ mất tiền nếu mở lại sau 30 phút. Để sau.
 
 ## 7. Lưu key và dữ liệu
 
