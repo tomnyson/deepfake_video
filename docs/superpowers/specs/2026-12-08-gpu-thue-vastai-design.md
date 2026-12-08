@@ -52,7 +52,7 @@ Người dùng chọn **B**.
 
 ## 5. Giao diện
 
-**Cài đặt** (mục mới trong phần Nâng cao, hoặc màn Cài đặt riêng — người xây chọn):
+**Cài đặt** (người dùng duyệt: nút **⚙ Cài đặt** ở góc phải thanh trên, mở được từ mọi bước, mở hộp Cài đặt):
 
 ```
 Xử lý video bằng:  (•) Máy này   ( ) GPU thuê vast.ai
@@ -120,4 +120,3 @@ Giới hạn tiền mỗi lần chạy: [$5]
 
 - Image CUDA cụ thể, bộ lọc băng thông, hệ số dung lượng đĩa.
 - Bảng tốc độ ước tính theo loại GPU (ban đầu theo số đo FaceFusion công khai, sau cập nhật bằng số đo thực tế các lần chạy).
-- Vị trí mục Cài đặt trong giao diện.
