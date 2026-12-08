@@ -73,5 +73,7 @@ export class KenhCucBo implements Kenh {
     return catDong(buf, viTri)
   }
 
-  dong(): void {}
+  dong(): void {
+    // Khong co ket noi that de dong
+  }
 }

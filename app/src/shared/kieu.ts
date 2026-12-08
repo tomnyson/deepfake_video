@@ -14,9 +14,21 @@ export type SuKien =
       nguoi: string
       xong: number
       tong: number
+      /** Chi co khi chay tren may thue: USD da ton tu luc thue */
+      da_ton?: number
+    }
+  | {
+      loai: 'tien_do'
+      buoc: 'may_thue'
+      giai_doan: GiaiDoanThue
+      xong?: number
+      tong?: number
+      da_ton: number
     }
   | { loai: 'ket_qua'; du_lieu: Record<string, unknown> }
   | { loai: 'loi'; ma: string; thong_bao: string }
+
+export type GiaiDoanThue = 'thue' | 'cai' | 'gui' | 'tai'
 
 export type SuKienTienDo = Extract<SuKien, { loai: 'tien_do' }>
 
