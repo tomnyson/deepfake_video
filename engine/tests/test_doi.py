@@ -56,6 +56,9 @@ class FaceFusionGia:
 		with open(env['DOIMAT_LUOT'], encoding = 'utf-8') as f:
 			luot = json.load(f)
 		self.lan.append({ 'lenh': lenh, 'luot': luot })
+		# Giong FaceFusion that: target va output phai cung duoi (match_target_and_output_extension)
+		if os.path.splitext(gia_tri(lenh, '-t'))[1] != os.path.splitext(gia_tri(lenh, '-o'))[1]:
+			return 1
 		khi_co_dong('processing:  50%|=====     | 46/92 [00:01<00:01, 30frame/s]')
 		if self.ma_thoat == 0:
 			shutil.copy(lenh[lenh.index('-t') + 1], lenh[lenh.index('-o') + 1])
@@ -178,3 +181,28 @@ def test_don_rac_lan_chay_bi_giet(tmp_path):
 	dang_ghi.write_bytes(b'x')
 	don_rac(str(tmp_path), str(dang_ghi))
 	assert not cu.exists() and moi.exists() and not dang_ghi.exists()
+
+
+@pytest.fixture(scope = 'module')
+def video_mov(tmp_path_factory):
+	duong_dan = tmp_path_factory.mktemp('v') / 'goc quay.mov'
+	subprocess.run([ 'ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=30', '-f', 'lavfi',
+		'-i', 'sine=frequency=440', '-t', '2', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', str(duong_dan) ], check = True)
+	return str(duong_dan)
+
+
+def test_doi_video_mov_ra_mp4(job, video_mov, monkeypatch):
+	"""Video .mov (Camo, iPhone): moi luot cung duoi voi nguon; ket qua cuoi la mp4 that."""
+	ff = FaceFusionGia()
+	monkeypatch.setattr(goi_ff, '_chay_lenh', ff)
+	ra = chay_job({ **job, 'video': video_mov }, lambda _: None, os.devnull)
+	assert ra == job['dau_ra'] and os.path.isfile(ra)
+	for lan in ff.lan:
+		assert os.path.splitext(gia_tri(lan['lenh'], '-t'))[1] == os.path.splitext(gia_tri(lan['lenh'], '-o'))[1]
+	dinh_dang = subprocess.run([ 'ffprobe', '-v', 'error', '-show_entries', 'format=format_name', '-of', 'csv=p=0', ra ],
+		capture_output = True, text = True, check = True).stdout
+	assert 'mp4' in dinh_dang
+	am = subprocess.run([ 'ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', ra ],
+		capture_output = True, text = True, check = True).stdout.strip()
+	assert am == 'aac'
+	assert not [ f for f in os.listdir(os.path.dirname(ra)) if 'dang_ghi' in f ]

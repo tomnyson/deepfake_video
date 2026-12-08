@@ -55,3 +55,9 @@ def hoan_thien_thu(da_xu_ly: str, video: str, tu: float, dai: float, k: int, dau
 		'-filter_complex', '[0:v]trim=start_frame=%d,setpts=PTS-STARTPTS[v]' % k,
 		'-map', '[v]', '-map', '1:a?', '-c:v', 'libx264', '-crf', '16', '-preset', 'veryfast',
 		'-c:a', 'aac', '-shortest', '-f', 'mp4', dau_ra ])
+
+
+def chuyen_mp4(vao: str, dau_ra: str) -> None:
+	"""Ket qua luot cuoi khac duoi .mp4 (nguon .mov, .mkv...): chep hinh sang mp4, tieng doi sang aac."""
+	_ffmpeg([ '-i', vao, '-map', '0:v:0', '-map', '0:a?', '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart',
+		'-f', 'mp4', dau_ra ])

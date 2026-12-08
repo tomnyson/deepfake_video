@@ -10,7 +10,7 @@ from typing import Callable, Dict, List
 import cv2
 
 from engine import goi_ff
-from engine.doan_thu import hoan_thien_thu, tao_doan_thu
+from engine.doan_thu import chuyen_mp4, hoan_thien_thu, tao_doan_thu
 from engine.giao_thuc import (FACEFUSION_LOI, KHONG_GHI_DUOC_KET_QUA, KHONG_THAY_MAT_NGUON, LoiEngine, THAM_SO_SAI,
 	VIDEO_KHONG_DOC_DUOC)
 from engine.tien_do import doc_dong
@@ -137,17 +137,18 @@ def _doi_ten_ket_qua(dang_ghi: str, dau_ra: str) -> None:
 def _chay_cac_luot(job, quet, theo_id, cac_luot, video, dang_ghi, tam, bao_tien_do, file_log) -> None:
 	hien_tai = video
 	khung_mau = [ n['tham_chieu']['khung'] for n in cac_luot ]
-	ra_cuoi = dang_ghi
 	thu = job.get('thu')
 	if thu:
 		hien_tai, k = tao_doan_thu(video, thu['tu'], thu['dai'], lay_fps(video), khung_mau, tam)
 		khung_mau = list(range(k))
-		ra_cuoi = os.path.join(tam, 'thu_xong.mp4')
+	# FaceFusion bat output cung duoi voi target: moi luot ghi theo duoi cua nguon (.mov -> .mov)
+	duoi = os.path.splitext(hien_tai)[1].lower()
+	ra_cuoi = dang_ghi if not thu and duoi == '.mp4' else os.path.join(tam, 'xong' + duoi)
 	so_luot = len(cac_luot)
 	for i, nguoi in enumerate(cac_luot):
 		ma = nguoi['id']
 		cuoi = i == so_luot - 1
-		ra = ra_cuoi if cuoi else os.path.join(tam, 'buoc_%d.mp4' % (i + 1))
+		ra = ra_cuoi if cuoi else os.path.join(tam, 'buoc_%d%s' % (i + 1, duoi))
 		do_giong = float((job.get('do_giong_rieng') or {}).get(ma, job.get('do_giong', 0.4)))
 		nguon = _them_vien(job['gan'][ma], os.path.join(tam, 'nguon_%d.png' % i))
 		# face_enhancer cung qua luat chon -> moi luot chi lam net mat cua nguoi do: bat o moi luot
@@ -167,3 +168,5 @@ def _chay_cac_luot(job, quet, theo_id, cac_luot, video, dang_ghi, tam, bao_tien_
 		hien_tai = ra
 	if thu:
 		hoan_thien_thu(ra_cuoi, video, thu['tu'], thu['dai'], len(khung_mau), dang_ghi)
+	elif ra_cuoi != dang_ghi:
+		chuyen_mp4(ra_cuoi, dang_ghi)
