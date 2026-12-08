@@ -65,7 +65,34 @@ VII. LOI THUONG GAP
   - Bi tat giua chung / het RAM: giam so_luong xuong 1-2.
   - Lan chay dau lau: FaceFusion dang tai model (vai tram MB), chi 1 lan.
 
-VIII. LUU Y
+VIII. CHAY APP (BAN THU, CO GIAO DIEN)
+  Can: da chay cai_dat o muc II, va Node.js 20 tro len (https://nodejs.org).
+  Mo Terminal (Windows: cmd) trong thu muc Tool_doi_mat roi go:
+      cd app
+      npm install          (chi lan dau)
+      npm run dev
+  App tu tim engine trong thu muc Tool_doi_mat (venv + facefusion).
+  Cac buoc: chon video -> cho quet -> chon anh mat moi cho tung nguoi
+  (bam "Gop" neu app goi y 2 the la cung 1 nguoi) -> chay thu 10 giay
+  hoac chay ca video. Nut "Huy" dung ngay va don file tam.
+  Ban cai tu dong (khong can Terminal) co o phien ban sau.
+
+IX. DUNG GPU THUE (vast.ai) KHI MAY YEU
+  App co the thue mot may GPU NVIDIA tren vast.ai de chay buoc doi mat, roi tu tra may.
+  1. Dang ky tai khoan o https://vast.ai va nap tien (the / crypto). Vai do la du dung lau.
+  2. Lay API key: vao https://cloud.vast.ai/manage-keys/ -> tao key -> copy.
+  3. Trong app bam "⚙ Cai dat" -> chon "GPU thue vast.ai" -> dong y -> dan key
+     -> bam "Kiem tra". Thay "So du: $..." la xong. Key duoc ma hoa trong may.
+  4. "Gioi han tien moi lan chay" (mac dinh $5): app khong cho chay neu uoc tinh vuot;
+     dang chay ma cham gioi han thi app hoi chay tiep hay dung.
+  Khi bam Chay: app bao gia -> bam "Thue va chay" -> app thue may, cai dat (~5-8 phut
+  lan dau), gui video, doi mat, tai ket qua ve roi tra may. Sau chay thu, may duoc giu
+  15 phut de chay ca video khong phai cai lai (co nut "Tra may ngay").
+  Quet va chon anh van chay tren may nay. Video va anh duoc gui toi may thue o trung
+  tam du lieu va bi xoa cung may. May thue tu tra neu app bi tat giua chung (toi da
+  ~30 phut). Mo app ma thay "Con may thue ... dang tinh tien" thi bam "Tra may".
+
+X. LUU Y
   Chi dung khuon mat cua ban than hoac nguoi da dong y. Khong dung de gia mao,
   lua dao, boi nho hay tao noi dung khieu dam. Video goc co ban quyen cua nha
   san xuat; dang lai co the bi danh ban quyen du da doi mat.
