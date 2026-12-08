@@ -4,6 +4,7 @@ import path from 'path'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { CAI_DAT_MAC_DINH, type CaiDat, type KetQuaLenh, type QuetJson } from '../shared/kieu'
 import type { HangDoiEngine } from './chay_engine'
+import type { DieuPhoiVast } from './may_thue/dieu_phoi_vast'
 import { khoaVideo, tenKetQua } from './duong_dan'
 import type { DanhSachChoPhep } from './tep_cuc_bo'
 
@@ -17,6 +18,7 @@ export interface MoiTruongGiaoTiep {
   thuMucDuLieu: string
   thuMucLog: string
   cuaSo: () => BrowserWindow | null
+  vast: DieuPhoiVast
 }
 
 function kep(x: unknown, thap: number, cao: number, macDinh: number): number {
@@ -121,11 +123,50 @@ export function dangKyGiaoTiep(m: MoiTruongGiaoTiep): void {
     hangDoi.chay('kiem_anh', gpu ? { anh, gpu } : { anh }, guiSuKien)
   )
 
-  ipcMain.handle('doimat:doi', async (_e, thamSo: Record<string, unknown>) =>
-    ghiNhanKetQua(await hangDoi.chay('doi', thamSo, guiSuKien))
-  )
+  const docCaiDat = (): CaiDat => {
+    try {
+      return chuanCaiDat(JSON.parse(readFileSync(fileCaiDat, 'utf8')))
+    } catch {
+      return chuanCaiDat(null)
+    }
+  }
 
-  ipcMain.handle('doimat:huy', () => hangDoi.huy())
+  // Che do vast gui file len may khac: chi file nguoi dung da chon / file cua app
+  const duocGuiDi = (t: Record<string, unknown>): boolean => {
+    const gan = t?.gan && typeof t.gan === 'object' ? Object.values(t.gan) : []
+    return [t?.video, t?.quet, ...gan].every((p) => typeof p === 'string' && danhSach.co(p))
+  }
+
+  ipcMain.handle('doimat:doi', async (_e, thamSo: Record<string, unknown>) => {
+    const c = docCaiDat()
+    if (c.che_do !== 'vast') return ghiNhanKetQua(await hangDoi.chay('doi', thamSo, guiSuKien))
+    if (!duocGuiDi(thamSo))
+      return { ok: false, ma: 'THAM_SO_SAI', thong_bao: 'File chưa được chọn trong app', log: '' }
+    return ghiNhanKetQua(await m.vast.chay(thamSo, c.gioi_han_tien, guiSuKien))
+  })
+
+  ipcMain.handle('doimat:huy', async () => {
+    hangDoi.huy()
+    await m.vast.huy()
+  })
+
+  ipcMain.handle('doimat:luuKeyVast', (_e, key: string) => m.vast.luuKey(String(key ?? '')))
+  ipcMain.handle('doimat:trangThaiVast', () => m.vast.trangThai())
+  ipcMain.handle('doimat:xoaKeyVast', () => m.vast.xoaKey())
+  ipcMain.handle('doimat:baoGiaVast', (_e, thamSo: Record<string, unknown>) =>
+    duocGuiDi(thamSo)
+      ? m.vast.baoGia(thamSo, docCaiDat().gioi_han_tien)
+      : { ok: false, ma: 'THAM_SO_SAI', thong_bao: 'File chưa được chọn trong app' }
+  )
+  ipcMain.handle('doimat:traMayThue', () => m.vast.traMay())
+  ipcMain.handle('doimat:traLoiVuotTien', (_e, dongY: boolean) =>
+    m.vast.traLoiVuotTien(dongY === true)
+  )
+  ipcMain.handle('doimat:mayBoQuen', () => m.vast.mayBoQuen())
+  ipcMain.handle('doimat:traMayBoQuen', (_e, id: number) => m.vast.traMayBoQuen(Number(id)))
+  ipcMain.handle('doimat:moTrangKeyVast', () =>
+    shell.openExternal('https://cloud.vast.ai/manage-keys/')
+  )
 
   ipcMain.handle('doimat:docQuet', (_e, p: string): QuetJson => {
     if (!danhSach.co(p)) throw new Error('Không được phép đọc ' + p)
@@ -145,13 +186,7 @@ export function dangKyGiaoTiep(m: MoiTruongGiaoTiep): void {
     else await shell.openPath(thuMucLog)
   })
 
-  ipcMain.handle('doimat:docCaiDat', (): CaiDat => {
-    try {
-      return chuanCaiDat(JSON.parse(readFileSync(fileCaiDat, 'utf8')))
-    } catch {
-      return chuanCaiDat(null)
-    }
-  })
+  ipcMain.handle('doimat:docCaiDat', (): CaiDat => docCaiDat())
 
   ipcMain.handle('doimat:ghiCaiDat', (_e, c: CaiDat) => {
     writeFileSync(fileCaiDat, JSON.stringify(chuanCaiDat(c), null, 2), 'utf8')

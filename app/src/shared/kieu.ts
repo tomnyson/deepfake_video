@@ -114,8 +114,26 @@ export interface DoiMatApi {
   moLog(duongDan: string): Promise<void>
   docCaiDat(): Promise<CaiDat>
   ghiCaiDat(c: CaiDat): Promise<void>
-  khiCoSuKien(cb: (s: SuKien) => void): () => void
+  khiCoSuKien(cb: (s: SuKien | SuKienVast) => void): () => void
+  luuKeyVast(
+    key: string
+  ): Promise<{ ok: true; soDu: number } | { ok: false; ma: string; thong_bao: string }>
+  trangThaiVast(): Promise<{ coKey: boolean; soDu?: number; loi?: string }>
+  xoaKeyVast(): Promise<void>
+  baoGiaVast(
+    thamSo: object
+  ): Promise<{ ok: true; baoGia: BaoGia } | { ok: false; ma: string; thong_bao: string }>
+  traMayThue(): Promise<void>
+  traLoiVuotTien(dongY: boolean): Promise<void>
+  mayBoQuen(): Promise<{ id: number; gia_gio: number }[]>
+  traMayBoQuen(id: number): Promise<void>
+  moTrangKeyVast(): Promise<void>
 }
+
+/** Su kien rieng cua che do GPU thue (ngoai luong su kien engine). */
+export type SuKienVast =
+  | { loai: 'hoi_vuot_tien'; da_ton: number; con_phut: number; them: number }
+  | { loai: 'may_giu'; den: number | null }
 
 /** Mot may GPU dang cho thue tren vast.ai (da loc). */
 export interface MayChao {

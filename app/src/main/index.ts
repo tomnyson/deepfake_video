@@ -1,16 +1,18 @@
 import path from 'path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog, safeStorage } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { HangDoiEngine } from './chay_engine'
 import { lenhEngine, thuMucEngine } from './duong_dan'
 import { dangKyGiaoTiep } from './giao_tiep'
+import { DieuPhoiVast } from './may_thue/dieu_phoi_vast'
 import { DanhSachChoPhep, dangKyGiaoThuc, dangKySchemeDacQuyen } from './tep_cuc_bo'
 
 dangKySchemeDacQuyen()
 
 let cuaSo: BrowserWindow | null = null
 let hangDoi: HangDoiEngine | null = null
+let vast: DieuPhoiVast | null = null
 
 function taoCuaSo(): void {
   cuaSo = new BrowserWindow({
@@ -53,7 +55,15 @@ app.whenReady().then(() => {
   })
   const danhSach = new DanhSachChoPhep()
   dangKyGiaoThuc(danhSach)
-  dangKyGiaoTiep({ hangDoi, danhSach, thuMucDuLieu, thuMucLog, cuaSo: () => cuaSo })
+  vast = new DieuPhoiVast({
+    thuMucDuLieu,
+    thuMucScript: process.env.DOIMAT_MAY_THUE_SCRIPT || path.join(thuMuc, 'may_thue'),
+    thuMucEngine: path.join(thuMuc, 'engine'),
+    maHoa: safeStorage,
+    guiSuKien: (s) => cuaSo?.webContents.send('doimat:suKien', s),
+    fileLog: path.join(thuMucLog, 'may_thue.log')
+  })
+  dangKyGiaoTiep({ hangDoi, danhSach, thuMucDuLieu, thuMucLog, cuaSo: () => cuaSo, vast })
   taoCuaSo()
 
   app.on('activate', () => {
@@ -64,7 +74,13 @@ app.whenReady().then(() => {
 // Dong app khi dang chay: huy engine (stdin), cho toi 3 s roi thoat (engine tu huy khi stdin dong)
 let dangThoat = false
 app.on('before-quit', (e) => {
-  if (dangThoat || !hangDoi?.dangChay()) return
+  if (dangThoat) return
+  if (vast?.dangBan()) {
+    e.preventDefault()
+    void hoiDongKhiThueMay(vast)
+    return
+  }
+  if (!hangDoi?.dangChay()) return
   e.preventDefault()
   dangThoat = true
   hangDoi.huy()
@@ -76,6 +92,29 @@ app.on('before-quit', (e) => {
     }
   }, 100)
 })
+
+/** Dang chay / giu may thue: hoi, roi huy + tra may (cho toi 15 s) truoc khi thoat. */
+async function hoiDongKhiThueMay(v: DieuPhoiVast): Promise<void> {
+  const r = await dialog.showMessageBox({
+    type: 'warning',
+    buttons: ['Ở lại', 'Hủy và đóng'],
+    defaultId: 1,
+    cancelId: 0,
+    message:
+      'Đang chạy trên máy thuê. Đóng app sẽ hủy và trả máy (đã tốn khoảng $' +
+      v.daTon().toFixed(2) +
+      '). Đóng?'
+  })
+  if (r.response !== 1) return
+  dangThoat = true
+  hangDoi?.huy()
+  const xong = (async (): Promise<void> => {
+    await v.huy()
+    await v.traMay()
+  })()
+  await Promise.race([xong.catch(() => undefined), new Promise((r) => setTimeout(r, 15_000))])
+  app.quit()
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' || hangDoi?.dangChay()) app.quit()
