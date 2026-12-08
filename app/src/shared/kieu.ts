@@ -104,3 +104,15 @@ export interface DoiMatApi {
   ghiCaiDat(c: CaiDat): Promise<void>
   khiCoSuKien(cb: (s: SuKien) => void): () => void
 }
+
+/** Mot may GPU dang cho thue tren vast.ai (da loc). */
+export interface MayChao {
+  id: number
+  gpu: string
+  /** USD / gio */
+  giaGio: number
+  gpuRamMb: number
+  /** MB/s */
+  inetUp: number
+  inetDown: number
+}
