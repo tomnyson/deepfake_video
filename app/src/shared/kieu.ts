@@ -6,7 +6,15 @@ export type SuKien =
   | { loai: 'bat_dau'; lenh: Lenh }
   | { loai: 'tien_do'; buoc: 'quet'; xong: number; tong: number }
   | { loai: 'tien_do'; buoc: 'lam_nong' }
-  | { loai: 'tien_do'; buoc: 'doi'; luot: number; so_luot: number; nguoi: string; xong: number; tong: number }
+  | {
+      loai: 'tien_do'
+      buoc: 'doi'
+      luot: number
+      so_luot: number
+      nguoi: string
+      xong: number
+      tong: number
+    }
   | { loai: 'ket_qua'; du_lieu: Record<string, unknown> }
   | { loai: 'loi'; ma: string; thong_bao: string }
 

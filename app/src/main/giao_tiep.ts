@@ -67,32 +67,43 @@ export function dangKyGiaoTiep(m: MoiTruongGiaoTiep): void {
   ipcMain.handle('doimat:kiemTra', () => hangDoi.chay('kiem_tra', {}, guiSuKien))
 
   ipcMain.handle('doimat:chonVideo', async () => {
-    const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Video', extensions: DUOI_VIDEO }] })
+    const r = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Video', extensions: DUOI_VIDEO }]
+    })
     if (r.canceled || !r.filePaths[0]) return null
     danhSach.them(r.filePaths[0])
     return r.filePaths[0]
   })
 
   ipcMain.handle('doimat:chonAnh', async () => {
-    const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Ảnh', extensions: DUOI_ANH }] })
+    const r = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Ảnh', extensions: DUOI_ANH }]
+    })
     if (r.canceled || !r.filePaths[0]) return null
     danhSach.them(r.filePaths[0])
     return r.filePaths[0]
   })
 
   ipcMain.handle('doimat:chonNoiLuu', async (_e, macDinh: string) => {
-    const r = await dialog.showSaveDialog({ defaultPath: String(macDinh), filters: [{ name: 'Video MP4', extensions: ['mp4'] }] })
+    const r = await dialog.showSaveDialog({
+      defaultPath: String(macDinh),
+      filters: [{ name: 'Video MP4', extensions: ['mp4'] }]
+    })
     if (r.canceled || !r.filePath) return null
     return coDuoi(r.filePath, ['mp4']) ? r.filePath : r.filePath + '.mp4'
   })
 
   // Keo tha: chi nhan file video/anh co that
   ipcMain.handle('doimat:choPhep', (_e, p: string) => {
-    if (typeof p === 'string' && coDuoi(p, [...DUOI_VIDEO, ...DUOI_ANH]) && existsSync(p)) danhSach.them(p)
+    if (typeof p === 'string' && coDuoi(p, [...DUOI_VIDEO, ...DUOI_ANH]) && existsSync(p))
+      danhSach.them(p)
   })
 
   ipcMain.handle('doimat:quet', (_e, video: string, tuyChon: { nguong?: number; gpu?: string }) => {
-    if (!danhSach.co(video)) return { ok: false, ma: 'THAM_SO_SAI', thong_bao: 'Video chưa được chọn', log: '' }
+    if (!danhSach.co(video))
+      return { ok: false, ma: 'THAM_SO_SAI', thong_bao: 'Video chưa được chọn', log: '' }
     const thamSo: Record<string, unknown> = { video, thu_muc: thuMucDuAn(video) }
     if (tuyChon?.nguong !== undefined) thamSo.nguong = kep(tuyChon.nguong, 0.3, 0.45, 0.38)
     if (tuyChon?.gpu) thamSo.gpu = tuyChon.gpu

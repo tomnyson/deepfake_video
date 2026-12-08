@@ -45,7 +45,8 @@ export class HangDoiEngine {
       // stdin da dong: van giet cung sau thoi han
     }
     dang.hen = setTimeout(() => {
-      if (dang.con.pid !== undefined && dang.con.exitCode === null) gietCay(dang.con.pid, this.platform())
+      if (dang.con.pid !== undefined && dang.con.exitCode === null)
+        gietCay(dang.con.pid, this.platform())
     }, this.cauHinh.thoiHanHuyMs ?? 15000)
   }
 
@@ -57,7 +58,11 @@ export class HangDoiEngine {
     return this.cauHinh.platform ?? process.platform
   }
 
-  private chayMot(lenh: Lenh, thamSo: object, khiCoSuKien: (s: SuKien) => void): Promise<KetQuaLenh> {
+  private chayMot(
+    lenh: Lenh,
+    thamSo: object,
+    khiCoSuKien: (s: SuKien) => void
+  ): Promise<KetQuaLenh> {
     const { thuMucTam, thuMucLog, cwd } = this.cauHinh
     mkdirSync(thuMucTam, { recursive: true })
     mkdirSync(thuMucLog, { recursive: true })
@@ -81,7 +86,11 @@ export class HangDoiEngine {
           env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }
         }
       )
-      const dang = { con, daHuy: false } as { con: ChildProcess; daHuy: boolean; hen?: NodeJS.Timeout }
+      const dang = { con, daHuy: false } as {
+        con: ChildProcess
+        daHuy: boolean
+        hen?: NodeJS.Timeout
+      }
       this.dang = dang
       con.stdin?.on('error', () => undefined)
 
@@ -125,7 +134,9 @@ export class HangDoiEngine {
         })
       }
       con.on('error', (loi) => ketThuc(`Không chạy được ${this.cauHinh.lenh}: ${loi.message}`))
-      con.on('close', (ma, tinHieu) => ketThuc(`Bộ xử lý dừng (mã ${ma ?? tinHieu}) mà không báo kết quả`))
+      con.on('close', (ma, tinHieu) =>
+        ketThuc(`Bộ xử lý dừng (mã ${ma ?? tinHieu}) mà không báo kết quả`)
+      )
     })
   }
 }

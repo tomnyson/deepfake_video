@@ -21,7 +21,12 @@ export function quetMau(): QuetJson {
   return dongBang({
     phien_ban: 2,
     video: { duong_dan: '/v/bà nội.mp4', ma: 'abc', fps: 30, tong_khung: 6000 },
-    nguoi: [nguoi('n1', 100, 4110), nguoi('n2', 60, 30), nguoi('n3', 20, 600), nguoi('n4', 10, 900)],
+    nguoi: [
+      nguoi('n1', 100, 4110),
+      nguoi('n2', 60, 30),
+      nguoi('n3', 20, 600),
+      nguoi('n4', 10, 900)
+    ],
     nguoi_it: { so_lan: 7 },
     goi_y_gop: [
       { a: 'n1', b: 'n4', khoang_cach: 0.387 },

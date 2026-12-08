@@ -7,7 +7,9 @@ import { HangDoiEngine } from './chay_engine'
 
 const GIA = path.join(__dirname, '__mau__', 'engine_gia_don_gian.mjs')
 
-function taoHangDoi(them: Partial<ConstructorParameters<typeof HangDoiEngine>[0]> = {}): HangDoiEngine {
+function taoHangDoi(
+  them: Partial<ConstructorParameters<typeof HangDoiEngine>[0]> = {}
+): HangDoiEngine {
   const tam = mkdtempSync(path.join(os.tmpdir(), 'chay_engine-'))
   return new HangDoiEngine({
     lenh: process.execPath,
@@ -45,7 +47,11 @@ describe('HangDoiEngine', () => {
   })
 
   it('khong co python -> ENGINE_KHONG_CHAY, khong throw', async () => {
-    const kq = await taoHangDoi({ lenh: '/khong/co/python', dau: [] }).chay('kiem_tra', {}, () => {})
+    const kq = await taoHangDoi({ lenh: '/khong/co/python', dau: [] }).chay(
+      'kiem_tra',
+      {},
+      () => {}
+    )
     expect(kq).toMatchObject({ ok: false, ma: 'ENGINE_KHONG_CHAY' })
   })
 
@@ -57,8 +63,14 @@ describe('HangDoiEngine', () => {
   it('chay noi tiep, khong chong nhau', async () => {
     const h = taoHangDoi()
     const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'cham-')), 'tg.txt')
-    await Promise.all([h.chay('quet', { hanh_vi: 'cham', file }, () => {}), h.chay('quet', { hanh_vi: 'cham', file }, () => {})])
-    const so = readFileSync(file, 'utf8').trim().split('\n').map((d) => Number(d.split(' ')[1]))
+    await Promise.all([
+      h.chay('quet', { hanh_vi: 'cham', file }, () => {}),
+      h.chay('quet', { hanh_vi: 'cham', file }, () => {})
+    ])
+    const so = readFileSync(file, 'utf8')
+      .trim()
+      .split('\n')
+      .map((d) => Number(d.split(' ')[1]))
     expect(so).toHaveLength(4)
     expect(so[1]).toBeLessThanOrEqual(so[2])
   })

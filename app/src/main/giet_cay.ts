@@ -3,7 +3,10 @@ import { spawn } from 'child_process'
 
 export function gietCay(pid: number, platform: NodeJS.Platform = process.platform): void {
   if (platform === 'win32') {
-    spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {})
+    spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on(
+      'error',
+      () => {}
+    )
     return
   }
   try {

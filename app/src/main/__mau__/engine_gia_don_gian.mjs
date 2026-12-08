@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
 // Engine gia cho test chay_engine: hanh vi theo tham_so.hanh_vi
 import { appendFileSync, readFileSync, writeFileSync } from 'fs'
 import { spawn } from 'child_process'
@@ -31,7 +32,10 @@ switch (thamSo.hanh_vi) {
     ra({ loai: 'ket_qua', du_lieu: {} })
     break
   case 'tung_byte': {
-    const b = Buffer.from(JSON.stringify({ loai: 'ket_qua', du_lieu: { ten: 'Bà nội' } }) + '\r\n', 'utf8')
+    const b = Buffer.from(
+      JSON.stringify({ loai: 'ket_qua', du_lieu: { ten: 'Bà nội' } }) + '\r\n',
+      'utf8'
+    )
     for (const x of b) {
       process.stdout.write(Buffer.from([x]))
       await ngu(2)

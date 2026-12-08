@@ -21,7 +21,9 @@ export function taoBoTachDong(): { day(chunk: string): string[]; ket(): string[]
 export function docSuKien(dong: string): SuKien | null {
   try {
     const o = JSON.parse(dong)
-    return o && typeof o === 'object' && !Array.isArray(o) && typeof o.loai === 'string' ? (o as SuKien) : null
+    return o && typeof o === 'object' && !Array.isArray(o) && typeof o.loai === 'string'
+      ? (o as SuKien)
+      : null
   } catch {
     return null
   }

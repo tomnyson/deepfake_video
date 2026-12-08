@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { CAI_DAT_MAC_DINH } from '../../../shared/kieu'
-import { canhBaoTruocKhiChay, coTheChay, rutGon, TRANG_THAI_DAU, type TrangThai } from './trang_thai'
+import {
+  canhBaoTruocKhiChay,
+  coTheChay,
+  rutGon,
+  TRANG_THAI_DAU,
+  type TrangThai
+} from './trang_thai'
 import { dongBang, quetMau } from './du_lieu_mau'
 
 const ganMat = (): TrangThai =>
-  dongBang({ ...TRANG_THAI_DAU, buoc: 'gan_mat', video: '/v/a.mp4', quetJson: '/d/quet.json', quet: quetMau(), caiDat: CAI_DAT_MAC_DINH })
+  dongBang({
+    ...TRANG_THAI_DAU,
+    buoc: 'gan_mat',
+    video: '/v/a.mp4',
+    quetJson: '/d/quet.json',
+    quet: quetMau(),
+    caiDat: CAI_DAT_MAC_DINH
+  })
 
 describe('rutGon', () => {
   it('chon anh -> dang kiem -> ok', () => {
@@ -16,7 +29,12 @@ describe('rutGon', () => {
   })
   it('kiem anh loi -> bo anh, ghi loi tren the', () => {
     let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n2', anh: '/nhieu.png' })
-    s = rutGon(s, { loai: 'KIEM_ANH_XONG', id: 'n2', anh: '/nhieu.png', ket: { ma: 'NHIEU_MAT_NGUON', thong_bao: '2 mat' } })
+    s = rutGon(s, {
+      loai: 'KIEM_ANH_XONG',
+      id: 'n2',
+      anh: '/nhieu.png',
+      ket: { ma: 'NHIEU_MAT_NGUON', thong_bao: '2 mat' }
+    })
     expect(s.gan).toEqual({})
     expect(s.loiThe.n2.ma).toBe('NHIEU_MAT_NGUON')
     s = rutGon(s, { loai: 'CHON_ANH', id: 'n2', anh: '/mot.png' })
@@ -25,7 +43,12 @@ describe('rutGon', () => {
   it('ket qua kiem cu (anh da doi) khong ghi de', () => {
     let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n1', anh: '/cu.png' })
     s = rutGon(s, { loai: 'CHON_ANH', id: 'n1', anh: '/moi.png' })
-    s = rutGon(s, { loai: 'KIEM_ANH_XONG', id: 'n1', anh: '/cu.png', ket: { ma: 'KHONG_THAY_MAT_NGUON', thong_bao: '' } })
+    s = rutGon(s, {
+      loai: 'KIEM_ANH_XONG',
+      id: 'n1',
+      anh: '/cu.png',
+      ket: { ma: 'KHONG_THAY_MAT_NGUON', thong_bao: '' }
+    })
     expect(s.gan).toEqual({ n1: '/moi.png' })
     expect(s.loiThe.n1).toBeUndefined()
   })
@@ -44,14 +67,28 @@ describe('rutGon', () => {
   })
   it('canh bao goi y chua gop tren the co anh', () => {
     let s = rutGon(ganMat(), { loai: 'CHON_ANH', id: 'n1', anh: '/a.png' })
-    expect(canhBaoTruocKhiChay(s)).toEqual(['Người 1 có thể còn ở thẻ khác — chưa gộp thì mặt có thể chớp.'])
+    expect(canhBaoTruocKhiChay(s)).toEqual([
+      'Người 1 có thể còn ở thẻ khác — chưa gộp thì mặt có thể chớp.'
+    ])
     s = rutGon(s, { loai: 'GOP', a: 'n1', b: 'n4' })
     expect(canhBaoTruocKhiChay(s)).toEqual([])
   })
   it('tien do doi luu mau, giu toi da 200', () => {
     let s = rutGon(ganMat(), { loai: 'BAT_DAU_CHAY' })
     for (let i = 0; i < 250; i++) {
-      s = rutGon(s, { loai: 'TIEN_DO', t: i, su_kien: { loai: 'tien_do', buoc: 'doi', luot: 1, so_luot: 1, nguoi: 'n1', xong: i, tong: 1000 } })
+      s = rutGon(s, {
+        loai: 'TIEN_DO',
+        t: i,
+        su_kien: {
+          loai: 'tien_do',
+          buoc: 'doi',
+          luot: 1,
+          so_luot: 1,
+          nguoi: 'n1',
+          xong: i,
+          tong: 1000
+        }
+      })
     }
     expect(s.mauTienDo).toHaveLength(200)
     expect(s.mauTienDo[199].xong).toBe(249)
@@ -66,7 +103,10 @@ describe('rutGon', () => {
     expect(s.loi).toBeUndefined()
   })
   it('loi luc quet: ve chon video kem loi', () => {
-    let s = rutGon({ ...TRANG_THAI_DAU, buoc: 'chon_video' }, { loai: 'CHON_VIDEO', video: '/v/a.mp4' })
+    let s = rutGon(
+      { ...TRANG_THAI_DAU, buoc: 'chon_video' },
+      { loai: 'CHON_VIDEO', video: '/v/a.mp4' }
+    )
     expect(s.buoc).toBe('dang_quet')
     s = rutGon(s, { loai: 'LOI', ma: 'VIDEO_KHONG_DOC_DUOC', thong_bao: 'x', log: '/l' })
     expect(s.buoc).toBe('chon_video')
@@ -79,9 +119,15 @@ describe('rutGon', () => {
     expect(s.ketQua).toEqual({ dauRa: '/kq_thu_5s.mp4', thu: { tu: 5, dai: 10 } })
   })
   it('kiem tra loi -> chua cai', () => {
-    const s = rutGon(TRANG_THAI_DAU, { loai: 'KIEM_TRA_XONG', ket: { ok: false, ma: 'CHUA_CAI_DAT', thong_bao: 'x', log: '/l' } })
+    const s = rutGon(TRANG_THAI_DAU, {
+      loai: 'KIEM_TRA_XONG',
+      ket: { ok: false, ma: 'CHUA_CAI_DAT', thong_bao: 'x', log: '/l' }
+    })
     expect(s.buoc).toBe('chua_cai')
-    const s2 = rutGon(TRANG_THAI_DAU, { loai: 'KIEM_TRA_XONG', ket: { ok: true, du_lieu: { gpu_co_san: ['cpu'] }, log: '' } })
+    const s2 = rutGon(TRANG_THAI_DAU, {
+      loai: 'KIEM_TRA_XONG',
+      ket: { ok: true, du_lieu: { gpu_co_san: ['cpu'] }, log: '' }
+    })
     expect(s2.buoc).toBe('chon_video')
     expect(s2.gpuCoSan).toEqual(['cpu'])
   })

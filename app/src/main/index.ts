@@ -33,7 +33,8 @@ function taoCuaSo(): void {
   cuaSo.on('closed', () => (cuaSo = null))
   cuaSo.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   cuaSo.webContents.on('will-navigate', (e) => e.preventDefault())
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) cuaSo.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  if (is.dev && process.env['ELECTRON_RENDERER_URL'])
+    cuaSo.loadURL(process.env['ELECTRON_RENDERER_URL'])
   else cuaSo.loadFile(path.join(__dirname, '../renderer/index.html'))
 }
 
@@ -79,5 +80,3 @@ app.on('before-quit', (e) => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' || hangDoi?.dangChay()) app.quit()
 })
-
-

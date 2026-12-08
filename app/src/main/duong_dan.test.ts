@@ -4,7 +4,10 @@ import { khoaVideo, lenhEngine, tenKetQua, thuMucEngine } from './duong_dan'
 
 describe('lenhEngine', () => {
   it('mac/linux dung python cua venv', () => {
-    expect(lenhEngine('/a/Tool', 'darwin', {})).toEqual({ lenh: '/a/Tool/venv/bin/python', dau: ['-m', 'engine.cli'] })
+    expect(lenhEngine('/a/Tool', 'darwin', {})).toEqual({
+      lenh: '/a/Tool/venv/bin/python',
+      dau: ['-m', 'engine.cli']
+    })
   })
   it('windows dung venv\\Scripts\\python.exe', () => {
     const { lenh, dau } = lenhEngine('C:\\Tool', 'win32', {})
@@ -12,11 +15,18 @@ describe('lenhEngine', () => {
     expect(dau).toEqual(['-m', 'engine.cli'])
   })
   it('DOIMAT_ENGINE_LENH thay the lenh (E2E)', () => {
-    expect(lenhEngine('/a', 'darwin', { DOIMAT_ENGINE_LENH: '["node","/x/g.mjs"]' })).toEqual({ lenh: 'node', dau: ['/x/g.mjs'] })
+    expect(lenhEngine('/a', 'darwin', { DOIMAT_ENGINE_LENH: '["node","/x/g.mjs"]' })).toEqual({
+      lenh: 'node',
+      dau: ['/x/g.mjs']
+    })
   })
   it('DOIMAT_ENGINE_LENH hong thi bao loi ro', () => {
-    expect(() => lenhEngine('/a', 'darwin', { DOIMAT_ENGINE_LENH: '[node' })).toThrow(/DOIMAT_ENGINE_LENH/)
-    expect(() => lenhEngine('/a', 'darwin', { DOIMAT_ENGINE_LENH: '[]' })).toThrow(/DOIMAT_ENGINE_LENH/)
+    expect(() => lenhEngine('/a', 'darwin', { DOIMAT_ENGINE_LENH: '[node' })).toThrow(
+      /DOIMAT_ENGINE_LENH/
+    )
+    expect(() => lenhEngine('/a', 'darwin', { DOIMAT_ENGINE_LENH: '[]' })).toThrow(
+      /DOIMAT_ENGINE_LENH/
+    )
   })
 })
 

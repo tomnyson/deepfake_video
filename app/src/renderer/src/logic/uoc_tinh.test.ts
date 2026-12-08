@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { conLai } from './uoc_tinh'
+import { conLai, type MauTienDo } from './uoc_tinh'
 
-const m = (t: number, luot: number, xong: number) => ({ t, luot, so_luot: 2, xong, tong: 1000 })
+const m = (t: number, luot: number, xong: number): MauTienDo => ({
+  t,
+  luot,
+  so_luot: 2,
+  xong,
+  tong: 1000
+})
 
 describe('conLai', () => {
   it('toc do trong luot hien tai', () => {

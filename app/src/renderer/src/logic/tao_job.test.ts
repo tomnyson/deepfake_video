@@ -8,7 +8,12 @@ const q = quetMau()
 describe('taoThamSoDoi', () => {
   const co = { quetJson: '/d/quet.json', quet: q, dauRa: '/v/kq.mp4', caiDat: CAI_DAT_MAC_DINH }
   it('bo nhom gop 1 phan tu, bo gpu rong, loc do_giong_rieng', () => {
-    const t = taoThamSoDoi({ ...co, gop: [['n1', 'n4'], ['n2']], gan: { n2: '/a.png' }, doGiongRieng: { n2: 0.35, n3: 0.3 } })
+    const t = taoThamSoDoi({
+      ...co,
+      gop: [['n1', 'n4'], ['n2']],
+      gan: { n2: '/a.png' },
+      doGiongRieng: { n2: 0.35, n3: 0.3 }
+    })
     expect(t).toEqual({
       quet: '/d/quet.json',
       video: '/v/bà nội.mp4',
@@ -23,7 +28,14 @@ describe('taoThamSoDoi', () => {
     })
   })
   it('co gpu va chay thu', () => {
-    const t = taoThamSoDoi({ ...co, caiDat: { ...CAI_DAT_MAC_DINH, gpu: 'cuda' }, gop: [], gan: { n1: '/a.png' }, doGiongRieng: {}, thu: { tu: 135, dai: 10 } }) as Record<string, unknown>
+    const t = taoThamSoDoi({
+      ...co,
+      caiDat: { ...CAI_DAT_MAC_DINH, gpu: 'cuda' },
+      gop: [],
+      gan: { n1: '/a.png' },
+      doGiongRieng: {},
+      thu: { tu: 135, dai: 10 }
+    }) as Record<string, unknown>
     expect(t.gpu).toBe('cuda')
     expect(t.thu).toEqual({ tu: 135, dai: 10 })
     expect(t.gop).toEqual([])

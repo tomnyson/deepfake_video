@@ -43,7 +43,10 @@ export function lenhEngine(
 }
 
 export function khoaVideo(duongDan: string, kichThuoc: number, mtimeMs: number): string {
-  return createHash('sha1').update(`${path.resolve(duongDan)}|${kichThuoc}|${mtimeMs}`).digest('hex').slice(0, 16)
+  return createHash('sha1')
+    .update(`${path.resolve(duongDan)}|${kichThuoc}|${mtimeMs}`)
+    .digest('hex')
+    .slice(0, 16)
 }
 
 export function tenKetQua(video: string): string {

@@ -1,9 +1,16 @@
 /** Trang thai ca app + reducer thuan (luon tra object moi). */
-import { CAI_DAT_MAC_DINH, type CaiDat, type KetQuaLenh, type QuetJson, type SuKienTienDo } from '../../../shared/kieu'
+import {
+  CAI_DAT_MAC_DINH,
+  type CaiDat,
+  type KetQuaLenh,
+  type QuetJson,
+  type SuKienTienDo
+} from '../../../shared/kieu'
 import { boGop, cacThe, gopThe, goiYChoThe, tenThe, type Gan, type Gop } from './gop_the'
 import type { MauTienDo } from './uoc_tinh'
 
-export type Buoc = 'kiem_tra' | 'chua_cai' | 'chon_video' | 'dang_quet' | 'gan_mat' | 'dang_chay' | 'xong'
+export type Buoc =
+  'kiem_tra' | 'chua_cai' | 'chon_video' | 'dang_quet' | 'gan_mat' | 'dang_chay' | 'xong'
 export type KetKiemAnh = 'ok' | { ma: string; thong_bao: string }
 export interface LoiHienThi {
   ma: string
@@ -100,8 +107,17 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
   switch (h.loai) {
     case 'KIEM_TRA_XONG':
       return h.ket.ok
-        ? { ...s, buoc: 'chon_video', gpuCoSan: [...(h.ket.du_lieu?.gpu_co_san ?? [])], loi: undefined }
-        : { ...s, buoc: 'chua_cai', loi: { ma: h.ket.ma, thong_bao: h.ket.thong_bao, log: h.ket.log } }
+        ? {
+            ...s,
+            buoc: 'chon_video',
+            gpuCoSan: [...(h.ket.du_lieu?.gpu_co_san ?? [])],
+            loi: undefined
+          }
+        : {
+            ...s,
+            buoc: 'chua_cai',
+            loi: { ma: h.ket.ma, thong_bao: h.ket.thong_bao, log: h.ket.log }
+          }
     case 'CAI_DAT_DA_DOC':
       return { ...s, caiDat: { ...h.caiDat } }
     case 'DOI_CAI_DAT':
@@ -145,10 +161,21 @@ export function rutGon(s: TrangThai, h: HanhDong): TrangThai {
     case 'DO_GIONG_RIENG':
       return {
         ...s,
-        doGiongRieng: h.gia_tri === null ? boKhoa(s.doGiongRieng, h.id) : { ...s.doGiongRieng, [h.id]: h.gia_tri }
+        doGiongRieng:
+          h.gia_tri === null
+            ? boKhoa(s.doGiongRieng, h.id)
+            : { ...s.doGiongRieng, [h.id]: h.gia_tri }
       }
     case 'BAT_DAU_CHAY':
-      return { ...s, buoc: 'dang_chay', chayThu: h.thu, tienDo: undefined, mauTienDo: [], ketQua: undefined, loi: undefined }
+      return {
+        ...s,
+        buoc: 'dang_chay',
+        chayThu: h.thu,
+        tienDo: undefined,
+        mauTienDo: [],
+        ketQua: undefined,
+        loi: undefined
+      }
     case 'TIEN_DO': {
       const e = h.su_kien
       if (e.buoc !== 'doi') return { ...s, tienDo: e }

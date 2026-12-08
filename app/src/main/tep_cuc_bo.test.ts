@@ -3,11 +3,14 @@ import { duongDanTuUrl, urlTep } from '../shared/url_tep'
 import { DanhSachChoPhep, loaiNoiDung, phanTichRange } from './tep_cuc_bo'
 
 describe('urlTep / duongDanTuUrl', () => {
-  it.each(['C:\\Video nhà\\bà nội.mp4', '/Users/a/ảnh mặt/x#1 ?.png', '/v/100%.mp4'])('khu hoi %s', (p) => {
-    const url = urlTep(p)
-    expect(url.startsWith('doimat://tep/')).toBe(true)
-    expect(duongDanTuUrl(url)).toBe(p)
-  })
+  it.each(['C:\\Video nhà\\bà nội.mp4', '/Users/a/ảnh mặt/x#1 ?.png', '/v/100%.mp4'])(
+    'khu hoi %s',
+    (p) => {
+      const url = urlTep(p)
+      expect(url.startsWith('doimat://tep/')).toBe(true)
+      expect(duongDanTuUrl(url)).toBe(p)
+    }
+  )
 })
 
 describe('phanTichRange', () => {

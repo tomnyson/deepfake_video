@@ -35,7 +35,10 @@ describe('gopThe', () => {
 describe('boGop', () => {
   it('tach ve tung the, anh o lai dau', () => {
     const g1 = gopThe(q, [], { n4: 'x.png' }, 'n1', 'n4')
-    expect(boGop(dongBang(g1.gop), dongBang(g1.gan), 'n1')).toEqual({ gop: [], gan: { n1: 'x.png' } })
+    expect(boGop(dongBang(g1.gop), dongBang(g1.gan), 'n1')).toEqual({
+      gop: [],
+      gan: { n1: 'x.png' }
+    })
   })
 })
 

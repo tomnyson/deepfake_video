@@ -21,7 +21,9 @@ export function taoThamSoDoi(o: DauVaoJob): Record<string, unknown> {
     gan: { ...o.gan },
     gop: o.gop.filter((n) => n.length >= 2),
     do_giong: o.caiDat.do_giong,
-    do_giong_rieng: Object.fromEntries(Object.entries(o.doGiongRieng).filter(([id]) => id in o.gan)),
+    do_giong_rieng: Object.fromEntries(
+      Object.entries(o.doGiongRieng).filter(([id]) => id in o.gan)
+    ),
     chat_luong: o.caiDat.chat_luong,
     so_luong: o.caiDat.so_luong,
     lam_net_mat: o.caiDat.lam_net_mat

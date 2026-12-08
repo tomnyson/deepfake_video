@@ -20,6 +20,10 @@ describe('docSuKien', () => {
     expect(docSuKien('abc')).toBeNull()
     expect(docSuKien('{"x":1}')).toBeNull()
     expect(docSuKien('[1]')).toBeNull()
-    expect(docSuKien('{"loai":"loi","ma":"X","thong_bao":"Bà"}')).toEqual({ loai: 'loi', ma: 'X', thong_bao: 'Bà' })
+    expect(docSuKien('{"loai":"loi","ma":"X","thong_bao":"Bà"}')).toEqual({
+      loai: 'loi',
+      ma: 'X',
+      thong_bao: 'Bà'
+    })
   })
 })

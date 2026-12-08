@@ -23,7 +23,10 @@ export function loaiNoiDung(duongDan: string): string {
   return LOAI[path.extname(duongDan).toLowerCase()] ?? 'application/octet-stream'
 }
 
-export function phanTichRange(header: string | null, kichThuoc: number): { dau: number; cuoi: number } | null | 'sai' {
+export function phanTichRange(
+  header: string | null,
+  kichThuoc: number
+): { dau: number; cuoi: number } | null | 'sai' {
   if (!header) return null
   const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim())
   if (!m || (m[1] === '' && m[2] === '')) return null
@@ -72,7 +75,10 @@ export class DanhSachChoPhep {
 /** Goi truoc app.ready. */
 export function dangKySchemeDacQuyen(): void {
   protocol.registerSchemesAsPrivileged([
-    { scheme: SCHEME, privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }
+    {
+      scheme: SCHEME,
+      privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true }
+    }
   ])
 }
 
@@ -94,10 +100,16 @@ export function dangKyGiaoThuc(danhSach: DanhSachChoPhep): void {
     const loai = loaiNoiDung(duongDan)
     const r = phanTichRange(req.headers.get('range'), kichThuoc)
     if (r === 'sai') {
-      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${kichThuoc}` } })
+      return new Response(null, {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${kichThuoc}` }
+      })
     }
     const { dau, cuoi } = r ?? { dau: 0, cuoi: kichThuoc - 1 }
-    const luong = kichThuoc === 0 ? null : (Readable.toWeb(createReadStream(duongDan, { start: dau, end: cuoi })) as ReadableStream)
+    const luong =
+      kichThuoc === 0
+        ? null
+        : (Readable.toWeb(createReadStream(duongDan, { start: dau, end: cuoi })) as ReadableStream)
     const headers: Record<string, string> = {
       'Content-Type': loai,
       'Content-Length': String(kichThuoc === 0 ? 0 : cuoi - dau + 1),
