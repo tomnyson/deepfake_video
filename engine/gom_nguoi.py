@@ -76,6 +76,12 @@ GOI_Y_GOP = 0.41  # cung 1 nguoi khac goc mat do duoc ~0.39; nguoi khac nhau ~0.
 TOI_DA_MAU_GOP = 400  # moi nhom lay toi da bay nhieu mat de tinh khoang cach trung binh
 
 
+def cap_cung_khung(nhom: List[List[int]], khung: Sequence[int]) -> List[Tuple[int, int]]:
+	"""Cap nhom (i < j) tung co mat trong cung 1 khung: chac chan la hai nguoi khac nhau."""
+	cac_khung = [ { khung[i] for i in ds } for ds in nhom ]
+	return [ (i, j) for i in range(len(nhom)) for j in range(i + 1, len(nhom)) if cac_khung[i] & cac_khung[j] ]
+
+
 def goi_y_gop(E: numpy.ndarray, nhom: List[List[int]], khung: Sequence[int],
 	can: float = GOI_Y_GOP) -> List[Tuple[int, int, float]]:
 	"""
@@ -85,11 +91,11 @@ def goi_y_gop(E: numpy.ndarray, nhom: List[List[int]], khung: Sequence[int],
 	"""
 	mau = [ numpy.asarray(ds)[numpy.linspace(0, len(ds) - 1, min(len(ds), TOI_DA_MAU_GOP)).round().astype(int)]
 		for ds in nhom ]
-	cac_khung = [ { khung[i] for i in ds } for ds in nhom ]
+	cung_khung = set(cap_cung_khung(nhom, khung))
 	goi_y = []
 	for i in range(len(nhom)):
 		for j in range(i + 1, len(nhom)):
-			if cac_khung[i] & cac_khung[j]:
+			if (i, j) in cung_khung:
 				continue
 			kc = float(((1 - E[mau[i]] @ E[mau[j]].T) / 2).mean())
 			if kc < can:

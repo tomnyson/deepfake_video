@@ -9,10 +9,10 @@ import cv2
 import numpy
 
 from engine.giao_thuc import KHONG_THAY_MAT_NGUON, LoiEngine, NHIEU_MAT_NGUON, VIDEO_KHONG_DOC_DUOC
-from engine.gom_nguoi import MatPhatHien, chon_canh_mau, chon_dai_dien, chon_exemplars, goi_y_gop, gom_nhom
+from engine.gom_nguoi import MatPhatHien, cap_cung_khung, chon_canh_mau, chon_dai_dien, chon_exemplars, goi_y_gop, gom_nhom
 from engine.tien_ich import doc_anh, ghi_anh, lay_fps, ma_video
 
-PHIEN_BAN = 2  # 2: them goi_y_gop
+PHIEN_BAN = 3  # 2: them goi_y_gop; 3: them cung_khung
 TEN_FILE = 'quet.json'
 TOI_DA_GOM = 6000  # qua so nay thi gom tren mau con roi gan phan con lai
 CANH_ANH = 256
@@ -166,6 +166,7 @@ def quet_video(video: str, thu_muc: str, buoc: int = 5, nguong: float = 0.38, to
 		'nguoi_it': { 'so_lan': len(it), 'exemplars': ex_it },
 		'goi_y_gop': [ { 'a': nguoi[i]['id'], 'b': nguoi[j]['id'], 'khoang_cach': round(kc, 3) }
 			for i, j, kc in goi_y_gop(E, nhom_nguoi, [ m.khung for m in mat ]) ],
+		'cung_khung': [ [ nguoi[i]['id'], nguoi[j]['id'] ] for i, j in cap_cung_khung(nhom_nguoi, [ m.khung for m in mat ]) ],
 	}
 	tam = file_quet + '.dang_ghi'
 	with open(tam, 'w', encoding = 'utf-8') as f:

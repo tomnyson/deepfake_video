@@ -1,7 +1,7 @@
 import numpy
 import pytest
 
-from engine.gom_nguoi import MatPhatHien, chon_canh_mau, chon_dai_dien, chon_exemplars, gom_nhom
+from engine.gom_nguoi import MatPhatHien, cap_cung_khung, chon_canh_mau, chon_dai_dien, chon_exemplars, gom_nhom
 from engine.tests.du_lieu_gia import khoang_cach, tam_ngau_nhien, tao_nhom, vector_cach
 
 
@@ -100,3 +100,8 @@ def test_goi_y_gop_it_nhom():
 	from engine.gom_nguoi import goi_y_gop
 	assert goi_y_gop(numpy.zeros((0, 512)), [], []) == []
 	assert goi_y_gop(numpy.eye(512)[:3], [ [ 0, 1, 2 ] ], [ 0, 1, 2 ]) == []
+
+
+def test_cap_cung_khung():
+	"""Hai the tung co mat trong cung 1 khung -> chac chan khac nguoi (khong bao gio tu gop)."""
+	assert cap_cung_khung([ [ 0, 1 ], [ 2 ], [ 3 ] ], [ 10, 20, 10, 30 ]) == [ (0, 1) ]
