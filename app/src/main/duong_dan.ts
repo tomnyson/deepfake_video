@@ -1,11 +1,21 @@
 /** Duong dan toi engine va du lieu cua app. Ke hoach 3 doi sang userData/runtime qua cung cac ham nay. */
 import { createHash } from 'crypto'
+import { existsSync } from 'fs'
 import path from 'path'
 
 type MoiTruong = Record<string, string | undefined>
 
-export function thuMucEngine(appPath: string, env: MoiTruong = process.env): string {
-  return env.DOIMAT_THU_MUC_ENGINE || path.dirname(appPath)
+/** Do nguoc tu appPath (app/ khi dev, app/out/main khi chay ban build) toi thu muc co engine/cli.py. */
+export function thuMucEngine(
+  appPath: string,
+  env: MoiTruong = process.env,
+  tonTai: (p: string) => boolean = existsSync
+): string {
+  if (env.DOIMAT_THU_MUC_ENGINE) return env.DOIMAT_THU_MUC_ENGINE
+  for (let d = path.resolve(appPath); ; d = path.dirname(d)) {
+    if (tonTai(path.join(d, 'engine', 'cli.py'))) return d
+    if (path.dirname(d) === d) return path.dirname(path.resolve(appPath))
+  }
 }
 
 export function lenhEngine(

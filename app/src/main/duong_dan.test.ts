@@ -21,11 +21,16 @@ describe('lenhEngine', () => {
 })
 
 describe('thuMucEngine', () => {
-  it('mac dinh la thu muc cha cua app/', () => {
-    expect(thuMucEngine('/a/Tool/app', {})).toBe('/a/Tool')
+  const coEngine = (p: string): boolean => p === path.join('/a/Tool', 'engine', 'cli.py')
+  it('do nguoc len tu appPath toi thu muc co engine/cli.py', () => {
+    expect(thuMucEngine('/a/Tool/app', {}, coEngine)).toBe('/a/Tool')
+    expect(thuMucEngine('/a/Tool/app/out/main', {}, coEngine)).toBe('/a/Tool')
+  })
+  it('khong thay thi tra thu muc cha cua appPath', () => {
+    expect(thuMucEngine('/x/app', {}, () => false)).toBe('/x')
   })
   it('bien moi truong uu tien', () => {
-    expect(thuMucEngine('/a/Tool/app', { DOIMAT_THU_MUC_ENGINE: '/khac' })).toBe('/khac')
+    expect(thuMucEngine('/a/Tool/app', { DOIMAT_THU_MUC_ENGINE: '/khac' }, coEngine)).toBe('/khac')
   })
 })
 

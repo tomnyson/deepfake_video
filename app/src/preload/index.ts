@@ -1,22 +1,37 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { DoiMatApi, SuKien } from '../shared/kieu'
+import { urlTep } from '../shared/url_tep'
 
-// Custom APIs for renderer
-const api = {}
+const goi =
+  (kenh: string) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (...a: unknown[]): Promise<any> =>
+    ipcRenderer.invoke('doimat:' + kenh, ...a)
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
+const api: DoiMatApi = {
+  kiemTra: goi('kiemTra'),
+  chonVideo: goi('chonVideo'),
+  chonAnh: goi('chonAnh'),
+  chonNoiLuu: goi('chonNoiLuu'),
+  duongDanCuaTep: (file: File) => webUtils.getPathForFile(file),
+  choPhep: goi('choPhep'),
+  urlTep,
+  quet: goi('quet'),
+  kiemAnh: goi('kiemAnh'),
+  doi: goi('doi'),
+  huy: goi('huy'),
+  docQuet: goi('docQuet'),
+  thuMucDuAn: goi('thuMucDuAn'),
+  tenKetQua: goi('tenKetQua'),
+  moThuMuc: goi('moThuMuc'),
+  moLog: goi('moLog'),
+  docCaiDat: goi('docCaiDat'),
+  ghiCaiDat: goi('ghiCaiDat'),
+  khiCoSuKien(cb: (s: SuKien) => void) {
+    const h = (_e: unknown, s: SuKien): void => cb(s)
+    ipcRenderer.on('doimat:suKien', h)
+    return () => ipcRenderer.removeListener('doimat:suKien', h)
   }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
 }
+
+contextBridge.exposeInMainWorld('doimat', api)

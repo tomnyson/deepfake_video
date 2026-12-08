@@ -1,8 +1,7 @@
-import { ElectronAPI } from '@electron-toolkit/preload'
+import type { DoiMatApi } from '../shared/kieu'
 
 declare global {
   interface Window {
-    electron: ElectronAPI
-    api: unknown
+    doimat: DoiMatApi
   }
 }
